@@ -242,6 +242,7 @@ window.addEventListener('load', function() {
   <div class="card">
     <div style="font-weight:800; font-size:15px; color:#1c1917;">More</div>
     <button type="button" data-bs="navPrebookings">📦 Pre-Bookings</button>
+    <button type="button" data-bs="navQuotes">💬 Quote Requests <span id="bnQuotesBadge" hidden style="margin-left:auto; background:#dc2626; color:#fff; border-radius:999px; padding:0 8px; font-size:12px;"></span></button>
     <button type="button" data-bs="navPromote">🎯 Promote / Ads</button>
     <button type="button" data-bs="navSettings">⚙️ Store Settings</button>
     <button type="button" data-bs="logoutBtn" class="danger">🚪 Logout</button>
@@ -258,6 +259,7 @@ window.addEventListener('load', function() {
     <div class="side-item" id="navProducts" data-tab="products">📦 Products</div>
     <div class="side-item" id="navOrders" data-tab="orders">🧾 Orders</div>
     <div class="side-item" id="navPrebookings" data-tab="orders">📦 Pre-Bookings</div>
+    <div class="side-item" id="navQuotes" data-tab="quotes">💬 Quote Requests <span id="navQuotesBadge" hidden style="margin-left:4px; background:#dc2626; color:#fff; border-radius:999px; padding:0 7px; font-size:11px; font-weight:800;"></span></div>
     <div class="side-item" id="navPayments" data-tab="payments">💳 Payments</div>
     <div class="side-item" id="navPromote" data-tab="marketing">🎯 Promote / Ads</div>
     <div class="side-item" id="navSettings" data-tab="settings">⚙️ Store Settings</div>
@@ -298,6 +300,7 @@ window.addEventListener('load', function() {
     <div class="vendor-tabs" id="vendorTabs">
       <button type="button" class="vtab-btn" data-tab="products">📦 Products</button>
       <button type="button" class="vtab-btn" data-tab="orders">🧾 Orders</button>
+      <button type="button" class="vtab-btn" data-tab="quotes">💬 Quotes</button>
       <button type="button" class="vtab-btn" data-tab="payments">💳 Payments</button>
       <button type="button" class="vtab-btn" data-tab="marketing">🎯 Marketing</button>
       <button type="button" class="vtab-btn" data-tab="settings">⚙️ Settings</button>
@@ -649,6 +652,7 @@ window.addEventListener('load', function() {
         <div class="radio-option selected" id="codYes" data-cod="true"><span class="ro-icon">💵</span>COD + Prepaid</div>
         <div class="radio-option" id="codNo" data-cod="false"><span class="ro-icon">💳</span>Prepaid Only</div>
       </div>
+      <label style="display:flex; gap:10px; align-items:flex-start; margin:0 0 12px; padding:10px 12px; border-radius:10px; background:#f5f3ff; border:1px solid #ddd6fe; font-size:12.5px; color:#1f2937; cursor:pointer;"><input type="checkbox" id="pAcceptQuotes" style="width:18px; height:18px; margin-top:1px;"><span><b>Accept bulk quotes (B2B)</b> — customers can ask your price for large quantities. You reply with a rate within 24 hours; they pay online.</span></label>
       <div style="background:#f0f9ff; border:1px solid #bae6fd; border-radius:10px; padding:12px 14px; margin-bottom:12px;">
         <div style="font-size:10.5px; font-weight:800; color:#0369a1; margin-bottom:10px;">🔍 Google Shopping Info (Optional — helps future Google Ads/Search visibility)</div>
         <div class="form-row">
@@ -720,6 +724,13 @@ window.addEventListener('load', function() {
     </div>
     </div>
 
+    <div class="tabcontent" data-tabcontent="quotes" style="display:none;">
+      <div class="panel" id="quotesSection">
+        <h3 style="margin-top:0;">💬 Quote Requests (B2B)</h3>
+        <div style="font-size:12px; color:#4b5563; margin-bottom:10px;">Customers asking your price for bulk quantity. Reply within <b>24 hours</b> or the request closes. Your rate stays valid for 48 hours; the customer pays online. Customer phone numbers are not shown. Turn quotes on per product: Products → Edit → <b>Accept bulk quotes</b>.</div>
+        <div id="vqList"><div style="color:#9ca3af; font-size:12px;">Loading…</div></div>
+      </div>
+    </div>
     <div class="tabcontent" data-tabcontent="marketing" style="display:none;">
     <div class="panel">
       <h3>🎁 Bundle / Combo Offers</h3>
@@ -1853,6 +1864,7 @@ function renderProducts() {
       setReturnable(p.is_returnable !== false);
       if (document.getElementById('pCancelPolicy')) document.getElementById('pCancelPolicy').value = p.cancel_policy || 'until_shipped';
       setCod(p.cod_allowed !== false);
+      if (document.getElementById('pAcceptQuotes')) document.getElementById('pAcceptQuotes').checked = p.accept_bulk_quotes === true;
       if (p.image_data) { document.getElementById('photoPreview').src = p.image_data; document.getElementById('photoPreview').style.display = 'block'; uploadedPhotoBase64 = p.image_data; }
       if (currentVendor.vendor_type === 'dark_store' && currentVendor.warehouse_id) {
         fetch(SUPABASE_URL + '/rest/v1/warehouse_inventory?product_id=eq.' + productId + '&warehouse_id=eq.' + currentVendor.warehouse_id + '&select=rack,shelf,bin', { headers: { 'apikey': SUPABASE_KEY, 'Authorization': 'Bearer ' + authToken } })
@@ -2766,7 +2778,7 @@ document.getElementById('addProductBtn').addEventListener('click', async functio
         image_data: uploadedPhotoBase64 || null, features: features, is_returnable: selectedReturnable, cancel_policy: (document.getElementById('pCancelPolicy') || {}).value || 'until_shipped',
         short_description: document.getElementById('pShortDescription').value.trim() || null,
         long_description: document.getElementById('pLongDescription').value.trim() || null,
-        cod_allowed: selectedCod, additional_images: extraPhotosBase64.length > 0 ? extraPhotosBase64 : [],
+        cod_allowed: selectedCod, accept_bulk_quotes: !!(document.getElementById('pAcceptQuotes') && document.getElementById('pAcceptQuotes').checked), additional_images: extraPhotosBase64.length > 0 ? extraPhotosBase64 : [],
         brand: brand || null, gtin: gtin || null, weight_grams: weightGrams, length_cm: lengthCm, width_cm: widthCm, height_cm: heightCm, condition: condition,
         category_id: categoryId, subcategory_id: subcategoryId, product_type_id: productTypeId, sku: sku, fulfillment_type: fulfillmentType, mrp: oldPrice ? Number(oldPrice) : Number(price), selling_price: Number(price),
         catalog_item_id: selectedCatalogItemId || null,
@@ -2922,6 +2934,7 @@ document.getElementById('addProductBtn').addEventListener('click', async functio
     document.getElementById('catalogListingBanner').style.display = 'none';
     setReturnable(true);
     setCod(true);
+    if (document.getElementById('pAcceptQuotes')) document.getElementById('pAcceptQuotes').checked = false;
     document.getElementById('seoPreview').style.display = 'none';
     document.getElementById('pShortDescription').value = '';
     document.getElementById('pLongDescription').value = '';
@@ -3999,6 +4012,76 @@ document.addEventListener('change', function(e) {
   function syncBadge() { var n = parseInt((src && src.textContent) || '0', 10) || 0; badge.textContent = n; badge.hidden = n < 1; }
   if (src && window.MutationObserver) new MutationObserver(syncBadge).observe(src, { childList: true, characterData: true, subtree: true });
   syncBadge();
+})();
+</script>
+<script>
+// ===== Quote Requests (vendor) — 21 Nov 2026 =====
+(function() {
+  function esc(t) { return String(t == null ? '' : t).replace(/[&<>"']/g, function(c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
+  function money(n) { return '₹' + Number(n || 0).toLocaleString('en-IN', { maximumFractionDigits: 2 }); }
+  function when(d) { return d ? new Date(d).toLocaleString('en-IN', { day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' }) : ''; }
+  function left(d) { const ms = new Date(d) - new Date(); if (ms <= 0) return 'time over'; const h = Math.floor(ms / 3600000), m = Math.floor((ms % 3600000) / 60000); return (h ? h + 'h ' : '') + m + 'm left'; }
+  async function rpc(name, body) {
+    const r = await fetch(SUPABASE_URL + '/rest/v1/rpc/' + name, { method: 'POST', headers: { 'apikey': SUPABASE_KEY, 'Authorization': 'Bearer ' + authToken, 'Content-Type': 'application/json' }, body: JSON.stringify(body || {}) });
+    const t = await r.text(); let d = null; try { d = JSON.parse(t); } catch (e) {}
+    if (!r.ok) throw new Error((d && d.message) || t);
+    return d;
+  }
+  function setBadges(n) {
+    ['navQuotesBadge', 'bnQuotesBadge'].forEach(function(id) { const b = document.getElementById(id); if (b) { b.textContent = n; b.hidden = !n; } });
+  }
+  const ST = { requested: ['New — reply needed', '#fef3c7', '#92400e'], quoted: ['Quote sent', '#dcfce7', '#15803d'], accepted: ['Accepted by customer', '#ede9fe', '#5b21b6'], ordered: ['Ordered', '#dbeafe', '#1e40af'], declined: ['Declined', '#f3f4f6', '#4b5563'], expired: ['Expired', '#f3f4f6', '#4b5563'], cancelled: ['Cancelled by customer', '#f3f4f6', '#4b5563'] };
+  async function loadVendorQuotes(render) {
+    let rows = [];
+    try { rows = await rpc('vendor_quotes', {}) || []; } catch (e) { if (render) document.getElementById('vqList').innerHTML = '<div style="color:#dc2626; font-size:12px;">Could not load quote requests.</div>'; return; }
+    setBadges(rows.filter(function(q) { return q.status === 'requested'; }).length);
+    if (!render) return;
+    const list = document.getElementById('vqList');
+    if (!rows.length) { list.innerHTML = '<div style="color:#6b7280; font-size:13px; padding:12px 0;">No quote requests yet. Turn on <b>Accept bulk quotes</b> on products you sell in bulk.</div>'; return; }
+    list.innerHTML = rows.map(function(q) {
+      const st = ST[q.status] || [q.status, '#f3f4f6', '#4b5563'];
+      let h = '<div style="border:1px solid #ece9f7; border-radius:12px; padding:12px; margin-bottom:10px; background:#fff;">' +
+        '<div style="display:flex; justify-content:space-between; gap:8px;"><div style="font-weight:800; font-size:14px;">' + esc(q.product_name) + (q.variant_label ? ' <span style="color:#7c3aed;">(' + esc(q.variant_label) + ')</span>' : '') + '</div><span style="flex:0 0 auto; font-size:11px; font-weight:800; padding:3px 8px; border-radius:999px; background:' + st[1] + '; color:' + st[2] + ';">' + st[0] + '</span></div>' +
+        '<div style="font-size:11.5px; color:#9ca3af;">' + esc(q.quote_no) + ' · ' + esc(when(q.created_at)) + ' · ' + esc(q.customer_first_name || 'Customer') + (q.city ? ', ' + esc(q.city) : '') + '</div>' +
+        '<div style="font-size:13px; margin-top:6px;">Quantity <b>' + q.quantity + '</b> · your listed price ' + money(q.list_unit_price) + ' each (' + money(q.list_unit_price * q.quantity) + ')' + (q.needed_by ? ' · needed by <b>' + esc(new Date(q.needed_by + 'T00:00:00').toLocaleDateString('en-IN', { day: 'numeric', month: 'short' })) + '</b>' : '') + '</div>' +
+        (q.customer_note ? '<div style="font-size:12.5px; color:#4b5563; margin-top:4px;">Note: “' + esc(q.customer_note) + '”</div>' : '');
+      if (q.quoted_unit_price) h += '<div style="font-size:13px; margin-top:6px; background:#faf9fd; border-radius:8px; padding:7px 10px;">Your quote: <b>' + money(q.quoted_unit_price) + '</b> / unit · Total <b>' + money(q.quoted_total) + '</b>' + (q.valid_until && (q.status === 'quoted' || q.status === 'accepted') ? ' · valid till ' + esc(when(q.valid_until)) : '') + (q.order_number ? ' · Order ' + esc(q.order_number) : '') + '</div>';
+      if (q.status === 'requested') h += '<div style="font-size:12px; color:#b45309; font-weight:700; margin-top:6px;">⏳ Reply by ' + esc(when(q.respond_by)) + ' (' + left(q.respond_by) + ')</div>' +
+        '<div style="display:flex; gap:8px; margin-top:8px; flex-wrap:wrap;"><input type="number" inputmode="decimal" min="0.01" step="0.01" placeholder="Price per unit ₹ (incl. GST)" data-vqprice="' + q.id + '" style="flex:1 1 160px; padding:10px; border:1.5px solid #e5e7eb; border-radius:10px; font-size:14px;">' +
+        '<input type="text" maxlength="500" placeholder="Note (optional) e.g. delivery in 3 days" data-vqnote="' + q.id + '" style="flex:2 1 200px; padding:10px; border:1.5px solid #e5e7eb; border-radius:10px; font-size:14px;"></div>' +
+        '<div data-vqcalc="' + q.id + '" style="font-size:12px; color:#4b5563; margin-top:4px; min-height:15px;"></div>' +
+        '<div style="display:flex; gap:8px; margin-top:6px;"><button type="button" data-vqsend="' + q.id + '" style="flex:2; background:#7c3aed; color:#fff; border:none; padding:10px; border-radius:10px; font-weight:800; cursor:pointer;">Send Quote</button><button type="button" data-vqdecline="' + q.id + '" style="flex:1; background:#f3f1f8; color:#4b5563; border:none; padding:10px; border-radius:10px; font-weight:700; cursor:pointer;">Decline</button></div>';
+      return h + '</div>';
+    }).join('');
+    list.querySelectorAll('[data-vqprice]').forEach(function(inp) { inp.addEventListener('input', function() {
+      const q = rows.find(function(x) { return x.id === inp.getAttribute('data-vqprice'); }); const v = Number(inp.value);
+      const out = list.querySelector('[data-vqcalc="' + q.id + '"]');
+      out.textContent = v > 0 ? 'Total for ' + q.quantity + ': ' + money(v * q.quantity) + (q.list_unit_price ? ' · ' + Math.round((1 - v / q.list_unit_price) * 100) + '% off your listed price' : '') : '';
+    }); });
+    list.querySelectorAll('[data-vqsend]').forEach(function(b) { b.addEventListener('click', async function() {
+      const id = b.getAttribute('data-vqsend'); const price = Number(list.querySelector('[data-vqprice="' + id + '"]').value);
+      if (!(price > 0)) { alert('Enter your price per unit.'); return; }
+      const q = rows.find(function(x) { return x.id === id; });
+      if (!confirm('Send quote: ' + money(price) + ' per unit, total ' + money(price * q.quantity) + ' for ' + q.quantity + '?')) return;
+      b.disabled = true;
+      try { const d = await rpc('vendor_quote_respond', { p_id: id, p_unit_price: price, p_note: list.querySelector('[data-vqnote="' + id + '"]').value || null, p_decline: false }); if (!d || !d.ok) alert((d && d.error) || 'Could not send.'); else alert('✅ Quote sent. The customer has 48 hours to accept and pay.'); }
+      catch (e) { alert('Could not send the quote. Please try again.'); }
+      loadVendorQuotes(true);
+    }); });
+    list.querySelectorAll('[data-vqdecline]').forEach(function(b) { b.addEventListener('click', async function() {
+      const id = b.getAttribute('data-vqdecline');
+      if (!confirm('Decline this request?')) return;
+      b.disabled = true;
+      try { await rpc('vendor_quote_respond', { p_id: id, p_unit_price: null, p_note: list.querySelector('[data-vqnote="' + id + '"]').value || null, p_decline: true }); } catch (e) { alert('Could not decline. Please try again.'); }
+      loadVendorQuotes(true);
+    }); });
+  }
+  window.loadVendorQuotes = loadVendorQuotes;
+  const nav = document.getElementById('navQuotes');
+  if (nav) nav.addEventListener('click', function() { showVendorTab('quotes'); loadVendorQuotes(true); const el = document.getElementById('quotesSection'); if (el) el.scrollIntoView({ behavior: 'smooth', block: 'start' }); });
+  document.querySelectorAll('.vtab-btn[data-tab="quotes"]').forEach(function(b) { b.addEventListener('click', function() { loadVendorQuotes(true); }); });
+  setTimeout(function() { if (authToken && authToken !== SUPABASE_KEY) loadVendorQuotes(false); }, 4000);
+  setInterval(function() { if (authToken && authToken !== SUPABASE_KEY) loadVendorQuotes(false); }, 120000);
 })();
 </script>
 </body>
