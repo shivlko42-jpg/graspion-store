@@ -98,11 +98,11 @@ gtag('config', 'G-DTK5XRHFL6');
 .ra-file input { display:block; margin-top:6px; font-size:13px; color:#374151; width:100%; }
 </style>
 <title>Graspion - Every Need, Fast Delivery</title>
-<meta name="description" content="Graspion — Lucknow's local shops and trusted Indian brands in one place. Groceries, festive sweets, home &amp; kitchen, electronics and office supplies, with rider delivery in Lucknow and shipping across India.">
+<meta name="description" content="Graspion — India's finest local brands, trusted sellers and co-ops in one place. Groceries, festive sweets, home &amp; kitchen, electronics and office supplies, with rider delivery in Lucknow and shipping across India.">
 <link rel="canonical" href="https://graspion.in/">
 <meta property="og:type" content="website">
 <meta property="og:title" content="Graspion - Every Need. Every Area. Fast.">
-<meta property="og:description" content="Lucknow's local shops and trusted Indian brands — groceries, sweets, home, electronics and more.">
+<meta property="og:description" content="India's finest local brands, trusted sellers and co-ops — groceries, sweets, home, electronics and more.">
 <meta property="og:image" content="https://graspion.in/icon-customer.png">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="Graspion">
@@ -110,7 +110,7 @@ gtag('config', 'G-DTK5XRHFL6');
 <meta property="og:locale" content="en_IN">
 <meta name="twitter:card" content="summary">
 <meta name="twitter:title" content="Graspion - Every Need. Every Area. Fast.">
-<meta name="twitter:description" content="Lucknow's local shops and trusted Indian brands — groceries, sweets, home, electronics and more.">
+<meta name="twitter:description" content="India's finest local brands, trusted sellers and co-ops — groceries, sweets, home, electronics and more.">
 <script type="application/ld+json">
 {
   "@context": "https://schema.org",
@@ -606,8 +606,8 @@ window.addEventListener('load', function() {
 <section class="brand-hero" id="brandHero">
 <div class="bh-text">
 <div class="bh-eyebrow">SHOP LOCAL · SHOP INDIAN</div>
-<h1 class="bh-title">Lucknow’s local shops &amp; trusted brands, at your door.</h1>
-<p class="bh-sub">Groceries, home &amp; kitchen, electronics, office supplies and festive sweets — from local sellers and brands across India, delivered by our riders in Lucknow.</p>
+<h1 class="bh-title">India’s finest local brands, delivered to your door.</h1>
+<p class="bh-sub" id="bhSub">Handpicked products from trusted sellers, co-ops and brands. <span id="bhDeliveryLine">Fast delivery across India.</span></p>
 <div class="bh-ctas">
 <button type="button" class="bh-btn bh-primary" id="bhShopAll">Shop all products</button>
 <button type="button" class="bh-btn bh-secondary" id="bhPrebook" style="display:none;">Diwali booking</button>
@@ -633,8 +633,8 @@ window.addEventListener('load', function() {
 </section>
 
 <div class="trust-row">
-<div class="trust-item">🏪 Local shops &amp; farmers’ co-ops</div>
-<div class="trust-item">📍 Live delivery tracking in Lucknow</div>
+<div class="trust-item">🏪 Local shops &amp; co-ops</div>
+<div class="trust-item" id="trustTracking">📍 Live order tracking</div>
 <div class="trust-item">🔒 Secure payments</div>
 <div class="trust-item">🧾 Bill with every order</div>
 </div>
@@ -650,7 +650,7 @@ window.addEventListener('load', function() {
 <div class="category-rail" id="categoryRail"></div>
 <div class="shop-main">
 
-<div class="vendor-strip">
+<div class="vendor-strip" id="vendorNearStrip">
 <h2 id="vendorHeading" data-i18n="vendorsNearYou">🏪 Vendors Near You</h2>
 <div class="vendor-row" id="vendorRow"></div>
 </div>
@@ -1698,6 +1698,7 @@ function renderVendors(pin){
 const list = vendors.filter(function(v){ return (!pin || pinInArea(v.pincodes, pin) || v.pincodes.includes('ALL')) && v.nearbySubscribed; });
 const row = document.getElementById('vendorRow');
 document.getElementById('vendorHeading').textContent = '🏪 ' + list.length + ' ' + graspionT('vendorsNearYou').replace('🏪 ','');
+const nearStrip = document.getElementById('vendorNearStrip'); if (nearStrip) nearStrip.style.display = list.length ? '' : 'none';
 if(list.length === 0){ row.innerHTML = '<div style="display:flex; align-items:center; gap:12px; background:#fff; border:1.5px dashed #e5e0f5; border-radius:16px; padding:16px 18px; width:100%;"><div style="font-size:26px;">🏪</div><div><div style="font-size:12.5px; font-weight:800; color:#1e1b3a;">No featured stores here yet</div><div style="font-size:11px; color:#9ca3af; margin-top:2px;">Local sellers are joining Graspion in your area soon — check back shortly.</div></div></div>'; return; }
 row.innerHTML = '<div class="vendor-card ' + (selectedVendorId==='all'?'active':'') + '" data-v="all"><div class="v-icon">🏬</div><div class="v-name">' + graspionT('allVendors') + '</div><div class="v-eta">' + list.length + ' stores</div></div>' +
 list.map(function(v){ const supplyType = getVendorSupplyType(v); return '<div class="vendor-card ' + (selectedVendorId===v.id?'active':'') + '" data-v="' + v.id + '"><div class="v-icon">' + vendorBadgeHtml(v, 32) + '</div><div class="v-name">' + v.name + '</div>' + (v.id !== 'all' ? '<div style="font-size:9px; font-weight:700; color:#7c3aed; margin-top:2px;">' + supplyType.label + '</div>' : '') + '<div class="v-eta">⏱ ' + getVendorEtaLabel(v, supplyType) + '</div>' + (v.routixPartner ? '<div style="font-size:9px; font-weight:800; color:#9A3412; margin-top:2px;">🛵 Routix Partner</div>' : '') + '<div class="v-rating">★ ' + v.rating + '</div></div>'; }).join('');
@@ -2765,6 +2766,7 @@ areaData[pin] = { city: cityName, area: localityName, fullAddress: fullAddress, 
 }
 const info = areaData[pin] || {city:'', area:'Your Area', eta: isInstantZone ? (siteSettings.instant_delivery_minutes + ' mins') : standardEtaText};
 document.getElementById('areaLabel').textContent = info.area + ', ' + info.city + ' ▾';
+if (typeof updateHeroForLocation === 'function') updateHeroForLocation(pin, info.city);
 document.getElementById('heroSub').textContent = (info.fullAddress || info.area) + ' — ' + info.eta + ' ' + graspionT('heroDesc');
 document.getElementById('pinModal').style.display = 'none';
 if (!dataLoaded) { await loadDataFromDatabase(); }
@@ -5619,6 +5621,28 @@ function buyAgain(orderId) {
     '<button type="button" id="gqBaNo" style="width:100%; margin-top:8px; background:#f3f1f8; color:#4b5563; border:none; padding:11px; border-radius:12px; font-weight:700; cursor:pointer;">Cancel</button>');
   const y = o.querySelector('#gqBaYes'); if (y) y.addEventListener('click', apply);
   o.querySelector('#gqBaNo').addEventListener('click', function() { o.remove(); });
+}
+</script>
+<script>
+// Hero delivery line by the customer's chosen location (22 Dec 2026): city from the pincode;
+// "in <city>" + live tracking where Routix runs (geo_cities.routix_active), otherwise "to <city>".
+var routixCityPrefixes = null;
+async function loadRoutixCities() {
+  if (routixCityPrefixes) return routixCityPrefixes;
+  try {
+    const r = await fetch(SUPABASE_URL + '/rest/v1/geo_cities?select=city,pin_prefixes&routix_active=eq.true', { headers: { 'apikey': SUPABASE_KEY, 'Authorization': 'Bearer ' + SUPABASE_KEY } });
+    routixCityPrefixes = r.ok ? (await r.json() || []) : [];
+  } catch (e) { routixCityPrefixes = []; }
+  return routixCityPrefixes;
+}
+async function updateHeroForLocation(pin, cityName) {
+  const line = document.getElementById('bhDeliveryLine'), track = document.getElementById('trustTracking');
+  if (!line) return;
+  const city = String(cityName || '').trim();
+  const rc = (await loadRoutixCities()).find(function(c) { return (c.pin_prefixes || []).some(function(pre) { return pin && String(pin).indexOf(pre) === 0; }); });
+  if (rc) { line.textContent = 'Fast delivery in ' + (city || rc.city) + '.'; if (track) track.textContent = '📍 Live delivery tracking in ' + (city || rc.city); }
+  else if (city) { line.textContent = 'Fast delivery to ' + city + '.'; if (track) track.textContent = '📍 Live order tracking'; }
+  else { line.textContent = 'Fast delivery across India.'; if (track) track.textContent = '📍 Live order tracking'; }
 }
 </script>
 </body>
