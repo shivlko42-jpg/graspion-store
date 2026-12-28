@@ -815,6 +815,7 @@ Continue with Google
 <button id="loginWithPasswordBtn" style="display:none; width:100%; background:linear-gradient(90deg,#7c3aed,#ec4899); color:#fff; border:none; padding:13px; border-radius:12px; font-weight:800; cursor:pointer; margin-bottom:8px;">Login →</button>
 <button id="sendOtpBtn" style="width:100%; background:linear-gradient(90deg,#7c3aed,#ec4899); color:#fff; border:none; padding:13px; border-radius:12px; font-weight:800; cursor:pointer;">Send OTP →</button>
 <p style="font-size:10.5px; color:#9ca3af; margin-top:10px; text-align:center;"><span id="togglePasswordMode" style="color:#7c3aed; text-decoration:underline; cursor:pointer; font-weight:700;">Have a password? Login with it instead</span></p>
+<p style="font-size:11px; color:#9ca3af; margin:12px 0 0; text-align:center;">Ordered without login? <span id="accTrackOrderLink" style="color:#7c3aed; text-decoration:underline; cursor:pointer; font-weight:700;">Track Order</span></p>
 </div>
 
 <div id="otpStep2" style="display:none;">
@@ -969,10 +970,24 @@ Continue with Google
 </div>
 
 <footer>
+<a href="#" id="footerTrackOrder" style="display:inline-block; font-weight:800; color:#7c3aed; margin-bottom:6px;">📦 Track Order</a><br>
 © 2026 Grasp Infotech — Graspion<br>
 <a href="policies.html#about">About Us</a> · <a href="policies.html#contact">Contact</a> · <a href="policies.html#terms">Terms</a> · <a href="policies.html#privacy">Privacy</a> · <a href="policies.html#shipping">Shipping</a> · <a href="policies.html#refund">Refunds</a> · <a href="#" id="grievanceFooterLink">Grievance Officer</a>
 </footer>
 
+
+<!-- Track Order without login -->
+<div class="modal-overlay" id="trackOrderModal" style="display:none; z-index:400;">
+<div class="modal-box" style="max-width:400px; width:100%; background:#fff; border-radius:20px; padding:22px; max-height:88vh; overflow-y:auto;">
+<div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:6px;"><h3 style="margin:0; font-size:17px; color:#1e1b3a;">📦 Track Order</h3><button id="trackOrderClose" style="background:none; border:none; font-size:20px; cursor:pointer; color:#6b7280;">✕</button></div>
+<p style="font-size:11.5px; color:#6b7280; margin:0 0 12px;">Enter the order number from your confirmation and the mobile number you gave at checkout.</p>
+<input id="trackOrderNo" placeholder="Order number, e.g. GRP2612-000096" autocapitalize="characters" style="width:100%; padding:12px; margin-bottom:8px; border:1.5px solid #e5e7eb; border-radius:10px; font-size:14px; box-sizing:border-box;">
+<input id="trackOrderPhone" type="tel" inputmode="numeric" maxlength="14" placeholder="Mobile number" style="width:100%; padding:12px; margin-bottom:8px; border:1.5px solid #e5e7eb; border-radius:10px; font-size:14px; box-sizing:border-box;">
+<div id="trackOrderError" style="color:#dc2626; font-size:12px; margin-bottom:8px;"></div>
+<button id="trackOrderBtn" style="width:100%; background:linear-gradient(90deg,#7c3aed,#ec4899); color:#fff; border:none; padding:13px; border-radius:12px; font-weight:800; cursor:pointer; font-size:14px;">Track →</button>
+<div id="trackOrderResult" style="margin-top:14px;"></div>
+</div>
+</div>
 <div class="drawer-overlay" id="drawerOverlay"></div>
 <div class="cart-drawer" id="cartDrawer">
 <div class="drawer-head">
@@ -2281,7 +2296,7 @@ document.getElementById('cartOpenBtn').addEventListener('click', function(){ doc
 function closeDrawer(){ document.getElementById('cartDrawer').classList.remove('open'); document.getElementById('drawerOverlay').classList.remove('open'); }
 document.getElementById('drawerClose').addEventListener('click', closeDrawer);
 document.getElementById('drawerOverlay').addEventListener('click', closeDrawer);
-function openCheckout(){ closeDrawer(); checkoutStep = 'address';
+function openCheckout(){ closeDrawer(); checkoutStep = (!currentCustomer && !window.graspionGuestCheckout) ? 'login' : 'address';
 // Returning customer convenience: pre-fill from their saved address so they
 // don't have to retype it every single order — only fills blanks, never
 // overwrites something already typed this session.
@@ -2381,6 +2396,7 @@ if (currentCustomer) {
     body: JSON.stringify({ name: customerInfo.name, phone: customerInfo.phone, default_address: customerInfo.address, default_city: customerInfo.city, default_pincode: customerInfo.pincode })
   }).catch(function() {});
 }
+window.graspionLastOrderIds = orderIds.slice();
 return { groupId: groupId, orderIds: orderIds };
 } catch (err) { window.lastOrderDebug = 'Exception: ' + err.message; console.error('[Graspion order debug]', window.lastOrderDebug); return null; }
 }
@@ -2493,6 +2509,33 @@ const localRows = localVids.map(function(vid) {
 const anyEstimated = localVids.some(function(vid) { return localQuotes[vid] && localQuotes[vid].estimated; });
 const localDeliveryHtml = localBlocked ? '<div class="co-section"><h4>🚚 Delivery</h4><div style="font-size:13px; color:#b45309; font-weight:700; line-height:1.5;">' + localBlocked + '</div></div>' : '';
 window.graspionLocalBlocked = localBlocked;
+if(checkoutStep === 'login'){
+wrap.innerHTML = '<div class="co-section" style="text-align:center; padding:22px 18px;">' +
+  '<div style="font-size:30px;">📦</div>' +
+  '<h3 style="margin:6px 0 4px; font-size:18px; color:#1e1b3a;">Login to place your order</h3>' +
+  '<p style="font-size:12.5px; color:#4b5563; margin:0 0 16px; line-height:1.5;">Takes 10 seconds. Track your order, cancel it, and see your order history anytime.</p>' +
+  '<button id="coLoginGoogle" style="width:100%; background:#fff; color:#1e1b3a; border:1.5px solid #e5e7eb; padding:13px; border-radius:12px; font-weight:800; cursor:pointer; display:flex; align-items:center; justify-content:center; gap:10px; font-size:14px; margin-bottom:10px;">' +
+  '<svg width="18" height="18" viewBox="0 0 48 48"><path fill="#FFC107" d="M43.6 20.5H42V20H24v8h11.3C33.7 32.7 29.3 36 24 36c-6.6 0-12-5.4-12-12s5.4-12 12-12c3.1 0 5.9 1.2 8 3.1l5.7-5.7C34.5 6.1 29.5 4 24 4 12.9 4 4 12.9 4 24s8.9 20 20 20 20-8.9 20-20c0-1.3-.1-2.4-.4-3.5z"/><path fill="#FF3D00" d="M6.3 14.7l6.6 4.8C14.7 15.1 19 12 24 12c3.1 0 5.9 1.2 8 3.1l5.7-5.7C34.5 6.1 29.5 4 24 4 16.3 4 9.7 8.3 6.3 14.7z"/><path fill="#4CAF50" d="M24 44c5.2 0 9.9-2 13.4-5.2l-6.2-5.2C29.2 35.1 26.7 36 24 36c-5.3 0-9.7-3.3-11.3-8l-6.5 5C9.5 39.6 16.2 44 24 44z"/><path fill="#1976D2" d="M43.6 20.5H42V20H24v8h11.3c-.8 2.2-2.2 4.2-4.1 5.6l6.2 5.2C37 39.2 44 34 44 24c0-1.3-.1-2.4-.4-3.5z"/></svg>' +
+  'Continue with Google</button>' +
+  '<button id="coLoginEmail" style="width:100%; background:linear-gradient(90deg,#7c3aed,#ec4899); color:#fff; border:none; padding:13px; border-radius:12px; font-weight:800; cursor:pointer; font-size:14px;">✉️ Login with Email OTP</button>' +
+  '<div style="margin-top:16px; font-size:12.5px;"><span id="coGuestBtn" style="color:#6b7280; text-decoration:underline; cursor:pointer; font-weight:700;">Continue without login →</span></div>' +
+  '<p style="font-size:10.5px; color:#9ca3af; margin:10px 0 0;">Without login you can still track with your order number and mobile number.</p>' +
+  '</div>';
+document.getElementById('coLoginGoogle').addEventListener('click', async function() {
+  if (!supaAuth) { alert('Login is still loading, please try again in a moment.'); return; }
+  try { localStorage.setItem('graspion_resume_checkout', String(Date.now())); } catch (e) {}
+  await supaAuth.auth.signInWithOAuth({ provider: 'google', options: { redirectTo: window.location.origin + window.location.pathname } });
+});
+document.getElementById('coLoginEmail').addEventListener('click', function() {
+  if (!supaAuth) { alert('Login is still loading, please try again in a moment.'); return; }
+  try { localStorage.setItem('graspion_resume_checkout', String(Date.now())); } catch (e) {}
+  closeCheckout(); resetAccountModal(); document.getElementById('accountModal').style.display = 'flex';
+});
+document.getElementById('coGuestBtn').addEventListener('click', function() {
+  window.graspionGuestCheckout = true; checkoutStep = 'address'; renderCheckout(); window.scrollTo(0, 0);
+});
+return;
+}
 if(checkoutStep === 'address'){
 const showPicker = currentCustomer && savedAddresses.length > 0 && selectedAddressId !== 'new';
 let addressSectionHtml;
@@ -2712,7 +2755,12 @@ deliveryEstimate = firstVendor ? firstVendor.eta : '20-30 min';
 }
 wrap.innerHTML = '<div class="success-box"><div class="tick">✅</div><h2>' + graspionT('orderSuccess') + '</h2><p>' + graspionT('orderSuccessDesc') + '</p>' +
 '<div style="background:#faf5ff; border-radius:14px; padding:16px; margin:16px 0; display:inline-block;"><div style="font-size:11px; color:#7c3aed; font-weight:800;">⏱ ' + (isPanIndia ? 'Expected Delivery Date' : 'Expected Delivery Time') + '</div><div style="font-size:18px; font-weight:900; color:#1e1b3a; margin-top:4px;">' + deliveryEstimate + '</div></div><br>' +
+'<div id="coSuccessOrderNo" style="font-size:13px; color:#1e1b3a; margin:0 0 10px;"></div>' +
+(currentCustomer ? '<div style="font-size:12px; color:#4b5563; margin-bottom:14px;">Track or cancel anytime from <b>Account → My Orders</b>.</div>'
+  : '<div style="background:#eff6ff; color:#1e3a8a; border-radius:12px; padding:12px; font-size:12px; line-height:1.5; margin:0 0 14px; text-align:left;">📍 To track or cancel, tap <b>Track Order</b> (bottom of the page) and enter your order number and mobile number.<br>Or <span id="coSuccessLogin" style="color:#7c3aed; text-decoration:underline; cursor:pointer; font-weight:800;">login with the same email</span> — this order will appear in My Orders.</div>') +
 '<button id="closeSuccessBtn">' + graspionT('continueShopping') + '</button></div>';
+showSuccessOrderNumbers();
+if (document.getElementById('coSuccessLogin')) document.getElementById('coSuccessLogin').addEventListener('click', function() { document.getElementById('closeSuccessBtn').click(); resetAccountModal(); document.getElementById('accountModal').style.display = 'flex'; });
 document.getElementById('closeSuccessBtn').addEventListener('click', function() { cart = {}; cartQuotes = {}; saveCartQuotes(); customerInfo = { name:'', phone:'', email:'', address:'', city:'', pincode:'' }; appliedCoupon = null; couponMessage = ''; giftWrapSelected = false; refreshAll(); closeCheckout(); });
 }
 else if(checkoutStep === 'error'){
@@ -3381,7 +3429,8 @@ function chatBotShowMainMenu() {
 }
 async function chatBotTrackOrder() {
   if (!currentCustomer) {
-    chatBotAddMsg('Please log in first so I can look up your orders — tap the Account tab, then come back and ask again!', false);
+    chatBotAddMsg('You can track without login — opening Track Order. Enter your order number and mobile number.', false);
+    openTrackOrderModal();
     return;
   }
   chatBotAddMsg('Checking your recent orders...', false);
@@ -3595,7 +3644,7 @@ const label = document.getElementById('accountBtnLabel');
 label.textContent = currentCustomer ? (currentCustomer.name ? currentCustomer.name.split(' ')[0] : 'Account') : 'Login';
 const bnLabel = document.getElementById('bnAccountLabel');
 if (bnLabel) bnLabel.textContent = currentCustomer ? 'Account' : 'Login';
-if (currentCustomer) { loadWishlist(); checkOrderNotifications(); } else { wishlistIds = new Set(); updateWishlistCount(); const badge = document.getElementById('bnAccountBadge'); if (badge) badge.style.display = 'none'; }
+if (currentCustomer) { loadWishlist(); checkOrderNotifications(); graspionAfterLogin(); } else { wishlistIds = new Set(); updateWishlistCount(); const badge = document.getElementById('bnAccountBadge'); if (badge) badge.style.display = 'none'; }
 }
 // Shows a badge on the Account tab when the customer has orders currently
 // "in motion" (shipped/out for delivery) — a light-touch nudge to check in,
@@ -5644,6 +5693,102 @@ async function updateHeroForLocation(pin, cityName) {
   else if (city) { line.textContent = 'Fast delivery to ' + city + '.'; if (track) track.textContent = '📍 Live order tracking'; }
   else { line.textContent = 'Fast delivery across India.'; if (track) track.textContent = '📍 Live order tracking'; }
 }
+</script>
+
+<script>
+// ===== Easy login at checkout + guest order tracking (Dec 2026) =====
+var graspionClaimDone = false;
+function graspionAfterLogin() {
+  if (!graspionClaimDone && authToken) {
+    graspionClaimDone = true;
+    // Orders placed earlier without login, with this same (verified) email, move into My Orders.
+    fetch(SUPABASE_URL + '/rest/v1/rpc/claim_guest_orders', { method: 'POST', headers: { 'apikey': SUPABASE_KEY, 'Authorization': 'Bearer ' + authToken, 'Content-Type': 'application/json' }, body: '{}' })
+      .then(function(r) { return r.ok ? r.json() : 0; })
+      .then(function(n) { if (Number(n) > 0 && typeof checkOrderNotifications === 'function') checkOrderNotifications(); })
+      .catch(function() {});
+  }
+  var t = 0; try { t = Number(localStorage.getItem('graspion_resume_checkout') || 0); } catch (e) {}
+  if (t) {
+    try { localStorage.removeItem('graspion_resume_checkout'); } catch (e) {}
+    if (Date.now() - t < 30 * 60 * 1000) {
+      var tries = 0;
+      (function go() {
+        var hasItems = false; try { hasItems = cartItemsList().length > 0; } catch (e) {}
+        var modal = document.getElementById('accountModal');
+        if (hasItems && !(modal && modal.style.display === 'flex')) { openCheckout(); return; }
+        if (++tries < 40) setTimeout(go, 250);
+      })();
+    }
+  }
+}
+function showSuccessOrderNumbers() {
+  var ids = window.graspionLastOrderIds || [];
+  var el = document.getElementById('coSuccessOrderNo');
+  if (!el || !ids.length) return;
+  fetch(SUPABASE_URL + '/rest/v1/rpc/order_numbers_by_ids', { method: 'POST', headers: { 'apikey': SUPABASE_KEY, 'Authorization': 'Bearer ' + SUPABASE_KEY, 'Content-Type': 'application/json' }, body: JSON.stringify({ p_ids: ids }) })
+    .then(function(r) { return r.ok ? r.json() : []; })
+    .then(function(nums) {
+      if (!nums || !nums.length || !document.getElementById('coSuccessOrderNo')) return;
+      el.innerHTML = 'Order number: <b style="font-size:15px; letter-spacing:.3px;">' + nums.map(gtEsc).join(', ') + '</b>';
+      try { localStorage.setItem('graspion_last_order_no', nums[0]); if (customerInfo && customerInfo.phone) localStorage.setItem('graspion_last_order_phone', customerInfo.phone); } catch (e) {}
+    }).catch(function() {});
+}
+function gtEsc(x) { return String(x == null ? '' : x).replace(/[&<>"']/g, function(c) { return { '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[c]; }); }
+function openTrackOrderModal() {
+  var m = document.getElementById('trackOrderModal'); if (!m) return;
+  try {
+    if (!document.getElementById('trackOrderNo').value) document.getElementById('trackOrderNo').value = localStorage.getItem('graspion_last_order_no') || '';
+    if (!document.getElementById('trackOrderPhone').value) document.getElementById('trackOrderPhone').value = localStorage.getItem('graspion_last_order_phone') || '';
+  } catch (e) {}
+  document.getElementById('trackOrderError').textContent = '';
+  document.getElementById('trackOrderResult').innerHTML = '';
+  var am = document.getElementById('accountModal'); if (am) am.style.display = 'none';
+  m.style.display = 'flex';
+}
+var GT_STATUS = { pending: ['⏳','Order placed','#b45309'], confirmed: ['✅','Confirmed by shop','#15803d'], preparing: ['📦','Being packed','#1d4ed8'], shipped: ['🚚','Shipped','#7c3aed'], out_for_delivery: ['🛵','Out for delivery','#7c3aed'], delivered: ['🎉','Delivered','#15803d'], cancelled: ['❌','Cancelled','#dc2626'] };
+async function runTrackOrder() {
+  var no = document.getElementById('trackOrderNo').value.trim();
+  var ph = document.getElementById('trackOrderPhone').value.trim();
+  var err = document.getElementById('trackOrderError'); var out = document.getElementById('trackOrderResult'); var btn = document.getElementById('trackOrderBtn');
+  err.textContent = ''; out.innerHTML = '';
+  if (!no) { err.textContent = 'Please enter your order number.'; return; }
+  if (ph.replace(/\D/g, '').length < 10) { err.textContent = 'Please enter your 10-digit mobile number.'; return; }
+  btn.disabled = true; btn.textContent = '⏳ Checking...';
+  try {
+    var r = await fetch(SUPABASE_URL + '/rest/v1/rpc/guest_order_track', { method: 'POST', headers: { 'apikey': SUPABASE_KEY, 'Authorization': 'Bearer ' + SUPABASE_KEY, 'Content-Type': 'application/json' }, body: JSON.stringify({ p_order_number: no, p_phone: ph }) });
+    var d = r.ok ? await r.json() : null;
+    if (!d || !d.ok) { err.textContent = (d && d.error) || 'Could not check right now. Please try again.'; return; }
+    try { localStorage.setItem('graspion_last_order_no', no); localStorage.setItem('graspion_last_order_phone', ph); } catch (e) {}
+    var canCancel = false;
+    var html = (d.orders || []).map(function(o) {
+      var st = GT_STATUS[o.status] || ['•', o.status || 'Pending', '#374151'];
+      if (['pending','confirmed','preparing'].indexOf(o.status) !== -1) canCancel = true;
+      var items = (o.items || []).map(function(i) { return gtEsc(i.name) + ' × ' + gtEsc(i.qty); }).join('<br>');
+      var trackLine = '';
+      if (o.awb_number) trackLine = '<div style="font-size:12px; margin-top:6px;">' + (o.courier_name ? gtEsc(o.courier_name) + ' · ' : '') + 'AWB <b>' + gtEsc(o.awb_number) + '</b>' + (o.tracking_url && /^https?:\/\//i.test(o.tracking_url) ? ' · <a href="' + gtEsc(o.tracking_url) + '" target="_blank" rel="noopener" style="color:#7c3aed; font-weight:800;">Track with courier →</a>' : '') + '</div>';
+      return '<div style="border:1.5px solid #f0eef7; border-radius:14px; padding:12px; margin-bottom:10px;">' +
+        '<div style="display:flex; justify-content:space-between; gap:8px; align-items:center;"><b style="font-size:13px;">#' + gtEsc(o.order_number) + '</b><span style="font-size:12px; font-weight:800; color:' + st[2] + ';">' + st[0] + ' ' + st[1] + '</span></div>' +
+        '<div style="font-size:12px; color:#4b5563; margin-top:6px; line-height:1.5;">' + items + '</div>' +
+        '<div style="font-size:12px; color:#1e1b3a; margin-top:6px;">₹' + Number(o.total_amount || 0).toLocaleString('en-IN') + ' · ' + (String(o.payment_method || '').toLowerCase().indexOf('cod') !== -1 ? 'Cash on Delivery' : 'Paid online') + ' · ' + new Date(o.created_at).toLocaleDateString('en-IN', { day: 'numeric', month: 'short' }) + '</div>' + trackLine + '</div>';
+    }).join('');
+    var hint = d.email_hint ? ' with <b>' + gtEsc(d.email_hint) + '</b>' : ' with the email you used at checkout';
+    html += '<div style="background:#faf5ff; border-radius:12px; padding:12px; font-size:12px; color:#4c1d95; line-height:1.5;">' +
+      (canCancel ? '❓ Want to cancel? ' : '💡 ') + 'Login' + hint + ' — this order will appear in <b>My Orders</b>' + (canCancel ? ', where you can cancel it.' : ' with full history.') +
+      '<button id="trackLoginBtn" style="display:block; width:100%; margin-top:10px; background:#7c3aed; color:#fff; border:none; padding:11px; border-radius:10px; font-weight:800; cursor:pointer;">Login to ' + (canCancel ? 'cancel / see all orders' : 'see all orders') + ' →</button></div>';
+    out.innerHTML = html;
+    document.getElementById('trackLoginBtn').addEventListener('click', function() {
+      document.getElementById('trackOrderModal').style.display = 'none';
+      if (currentCustomer) { document.getElementById('myOrdersModal').style.display = 'flex'; loadMyOrders(); return; }
+      resetAccountModal(); document.getElementById('accountModal').style.display = 'flex';
+    });
+  } catch (e) { err.textContent = 'Network problem. Please try again.'; }
+  finally { btn.disabled = false; btn.textContent = 'Track →'; }
+}
+document.getElementById('trackOrderBtn').addEventListener('click', runTrackOrder);
+document.getElementById('trackOrderClose').addEventListener('click', function() { document.getElementById('trackOrderModal').style.display = 'none'; });
+document.getElementById('footerTrackOrder').addEventListener('click', function(e) { e.preventDefault(); openTrackOrderModal(); });
+document.getElementById('accTrackOrderLink').addEventListener('click', function() { openTrackOrderModal(); });
+if (/[?&#]track(=|&|$)/.test(location.search + location.hash)) setTimeout(openTrackOrderModal, 600);
 </script>
 </body>
 </html>
