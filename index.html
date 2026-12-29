@@ -5012,7 +5012,8 @@ setTimeout(maybeShowInstallNudge, 1200); // slight delay so it doesn't fight wit
 // SEO: update the tab title and inject Product structured data while this
 // product is open, so search engines that execute JS can pick up rich
 // snippet info (price, availability). Reverted when the modal closes.
-document.title = p.name + ' - Buy Online at Best Price | Graspion';
+document.title = p.name + ' - Buy Online | Graspion';
+setCanonical('https://graspion.in/products/' + p.id + '.html');
 const topBarTitleEl = document.getElementById('pdTopBarTitle');
 if (topBarTitleEl) topBarTitleEl.textContent = p.name;
 // Update the address bar so this exact product becomes shareable/bookmarkable
@@ -5477,12 +5478,14 @@ if (sampleBtn) sampleBtn.addEventListener('click', function() { openPrebookingMo
 const bookAdvanceBtn = document.querySelector('[data-bookadvance]');
 if (bookAdvanceBtn) bookAdvanceBtn.addEventListener('click', function() { openPrebookingModal(productId, 'preorder'); });
 }
+// Tells Google which address is the main one for what is open now.
+function setCanonical(url) { const el = document.querySelector('link[rel="canonical"]'); if (el) el.href = url; }
 function closeProductDetailModal() {
   const modal = document.getElementById('productDetailModal');
   modal.style.transform = 'translateX(100%)';
   document.body.style.overflow = '';
   setTimeout(function() { modal.style.display = 'none'; }, 300);
-  document.title = 'Graspion - Every Need, Fast Delivery';
+  document.title = 'Graspion - Every Need, Fast Delivery'; setCanonical('https://graspion.in/');
   const productSchemaTag = document.getElementById('productSchema');
   if (productSchemaTag) productSchemaTag.remove();
   if (new URLSearchParams(window.location.search).get('product')) {
@@ -5506,7 +5509,7 @@ window.addEventListener('popstate', function() {
     modal.style.transform = 'translateX(100%)';
     document.body.style.overflow = '';
     setTimeout(function() { modal.style.display = 'none'; }, 300);
-    document.title = 'Graspion - Every Need, Fast Delivery';
+    document.title = 'Graspion - Every Need, Fast Delivery'; setCanonical('https://graspion.in/');
     const productSchemaTag = document.getElementById('productSchema');
     if (productSchemaTag) productSchemaTag.remove();
   }
