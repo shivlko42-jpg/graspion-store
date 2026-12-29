@@ -2337,6 +2337,18 @@ document.getElementById('checkoutOverlay').classList.add('open'); if (typeof gta
 function closeCheckout(){ document.getElementById('checkoutOverlay').classList.remove('open'); }
 document.getElementById('goCheckoutBtn').addEventListener('click', openCheckout);
 document.getElementById('coBack').addEventListener('click', function(){ if(checkoutStep === 'payment'){ checkoutStep='address'; renderCheckout(); } else { closeCheckout(); } });
+// Cancel charge: the rule we show at checkout is saved on the order, so nobody is charged for something they were not told
+function cancelFeeRule() {
+if (selectedPayMethod === 'cod' || String(siteSettings.cancel_fee_enabled) !== 'true') return null;
+return siteSettings.cancel_fee_when === 'always' ? 'always' : 'after_accept';
+}
+function cancelFeeNoticeHtml() {
+const rule = cancelFeeRule();
+if (!rule) return '';
+return '<div style="background:#fffbeb; border:1px solid #fcd34d; border-radius:10px; padding:10px 12px; margin-top:10px; font-size:13px; line-height:1.5; color:#78350f;"><b>If you cancel:</b> ' +
+(rule === 'always' ? 'the payment company\'s charge (usually 2–3%) is cut from your refund.' : 'full refund until the shop accepts your order. After that, the payment company\'s charge (usually 2–3%) is cut from your refund.') +
+' If the shop or Graspion cancels, you get a full refund.</div>';
+}
 async function createOrderRecord(paymentStatus){
 const t = cartTotals();
 const items = cartItemsList();
@@ -2385,7 +2397,7 @@ const orderId = (window.crypto && crypto.randomUUID) ? crypto.randomUUID() : 'xx
 const orderRes = await fetch(SUPABASE_URL + '/rest/v1/orders', {
 method: 'POST',
 headers: { 'apikey': SUPABASE_KEY, 'Authorization': 'Bearer ' + SUPABASE_KEY, 'Content-Type': 'application/json' },
-body: JSON.stringify(Object.assign({}, (window.graspionAttribution ? window.graspionAttribution() : {}), { id: orderId, customer_name: customerInfo.name, customer_phone: customerInfo.phone, customer_email: (currentCustomer && currentCustomer.email) || customerInfo.email || null, customer_id: currentCustomer ? currentCustomer.id : null, vendor_id: vendorId, total_amount: vTotal, shipping_charge: vDelivery, delivery_weight_kg: Math.round((localVendorWeights(vendorItems)[vendorId] || 0) * 100) / 100 || null, customer_lat: (graspionGeo() && (!graspionGeo().pin || graspionGeo().pin === selectedPin)) ? graspionGeo().lat : null, customer_lng: (graspionGeo() && (!graspionGeo().pin || graspionGeo().pin === selectedPin)) ? graspionGeo().lng : null, discount_amount: t.itemTotal > 0 ? Math.round(t.discount * vItems / t.itemTotal * 100) / 100 : 0, status: 'pending', payment_status: paymentStatus, payment_method: selectedPayMethod, pincode: customerInfo.pincode, address: customerInfo.address + ', ' + customerInfo.city, customer_address: customerInfo.address + ', ' + customerInfo.city, delivery_type: isInstantZone ? 'instant' : 'standard', warehouse_id: isInstantZone ? selectedWarehouseId : null, sales_channel: 'website', coupon_code: (vi === 0 && appliedCoupon) ? appliedCoupon.code : null, gift_wrap: vWrap > 0, gift_wrap_charge: vWrap, bundle_id: (vi === 0 && activeBundle) ? activeBundle.id : null, bundle_savings: vi === 0 ? t.bundleSavings : 0, delivery_state: (areaData[customerInfo.pincode] || areaData[selectedPin]) ? (areaData[customerInfo.pincode] || areaData[selectedPin]).state : null, order_group_id: groupId, suborder_index: vi + 1, suborder_count: vendorIds.length }))
+body: JSON.stringify(Object.assign({}, (window.graspionAttribution ? window.graspionAttribution() : {}), { id: orderId, customer_name: customerInfo.name, customer_phone: customerInfo.phone, customer_email: (currentCustomer && currentCustomer.email) || customerInfo.email || null, customer_id: currentCustomer ? currentCustomer.id : null, vendor_id: vendorId, total_amount: vTotal, shipping_charge: vDelivery, delivery_weight_kg: Math.round((localVendorWeights(vendorItems)[vendorId] || 0) * 100) / 100 || null, customer_lat: (graspionGeo() && (!graspionGeo().pin || graspionGeo().pin === selectedPin)) ? graspionGeo().lat : null, customer_lng: (graspionGeo() && (!graspionGeo().pin || graspionGeo().pin === selectedPin)) ? graspionGeo().lng : null, discount_amount: t.itemTotal > 0 ? Math.round(t.discount * vItems / t.itemTotal * 100) / 100 : 0, status: 'pending', payment_status: paymentStatus, payment_method: selectedPayMethod, cancel_fee_rule: cancelFeeRule(), pincode: customerInfo.pincode, address: customerInfo.address + ', ' + customerInfo.city, customer_address: customerInfo.address + ', ' + customerInfo.city, delivery_type: isInstantZone ? 'instant' : 'standard', warehouse_id: isInstantZone ? selectedWarehouseId : null, sales_channel: 'website', coupon_code: (vi === 0 && appliedCoupon) ? appliedCoupon.code : null, gift_wrap: vWrap > 0, gift_wrap_charge: vWrap, bundle_id: (vi === 0 && activeBundle) ? activeBundle.id : null, bundle_savings: vi === 0 ? t.bundleSavings : 0, delivery_state: (areaData[customerInfo.pincode] || areaData[selectedPin]) ? (areaData[customerInfo.pincode] || areaData[selectedPin]).state : null, order_group_id: groupId, suborder_index: vi + 1, suborder_count: vendorIds.length }))
 });
 if (!orderRes.ok) {
 const orderErr = await orderRes.text();
@@ -2728,7 +2740,7 @@ wrap.innerHTML = taxBreakupHtml + (deliveryEstimateHtml ? '<div class="co-sectio
 '<div class="pay-option pay-recommended ' + (selectedPayMethod==='upi'?'selected':'') + '" data-pay="upi"><span class="pay-badge-tag">FASTEST</span>📱 ' + graspionT('upi') + '<span class="pay-sub">Instant confirmation</span></div>' +
 '<div class="pay-option ' + (selectedPayMethod==='card'?'selected':'') + '" data-pay="card">💳 ' + graspionT('card') + '</div>' +
 codOptionHtml + codNoticeHtml +
-'</div><div class="co-section"><h4>🧾 ' + graspionT('totalPayable') + '</h4><div class="co-item-row" style="font-size:15px;"><span>' + graspionT('total') + '</span><b>₹' + t.total.toLocaleString('en-IN') + '</b></div></div><button class="place-order-btn" id="placeOrderBtn">' + (selectedPayMethod==='cod' ? graspionT('placeOrder') : '₹'+t.total.toLocaleString('en-IN')+' — ' + graspionT('payVia')) + '</button><div class="razorpay-note">🔒 ' + graspionT('securedBy') + '</div>';
+'</div><div class="co-section"><h4>🧾 ' + graspionT('totalPayable') + '</h4><div class="co-item-row" style="font-size:15px;"><span>' + graspionT('total') + '</span><b>₹' + t.total.toLocaleString('en-IN') + '</b></div>' + cancelFeeNoticeHtml() + '</div><button class="place-order-btn" id="placeOrderBtn">' + (selectedPayMethod==='cod' ? graspionT('placeOrder') : '₹'+t.total.toLocaleString('en-IN')+' — ' + graspionT('payVia')) + '</button><div class="razorpay-note">🔒 ' + graspionT('securedBy') + '</div>';
 wrap.querySelectorAll('[data-pay]').forEach(function(el) { el.addEventListener('click', function() { selectedPayMethod = el.getAttribute('data-pay'); renderCheckout(); }); });
 document.getElementById('placeOrderBtn').addEventListener('click', async function() {
 const btn = document.getElementById('placeOrderBtn');
@@ -2784,7 +2796,8 @@ const d1 = new Date(); d1.setDate(d1.getDate() + 3);
 const d2 = new Date(); d2.setDate(d2.getDate() + 7);
 deliveryEstimate = d1.toLocaleDateString('en-IN', {day:'numeric', month:'short'}) + ' – ' + d2.toLocaleDateString('en-IN', {day:'numeric', month:'short'});
 } else {
-deliveryEstimate = firstVendor ? firstVendor.eta : '20-30 min';
+// minutes only for instant (dark store) items; a shop's local delivery is same day or next day, as shown at checkout
+deliveryEstimate = items.every(function(i){ return i.fulfillmentType === 'instant'; }) ? (firstVendor ? firstVendor.eta : '20-30 min') : (new Date().getHours() < 18 ? 'Today' : 'Tomorrow');
 }
 wrap.innerHTML = '<div class="success-box"><div class="tick">✅</div><h2>' + graspionT('orderSuccess') + '</h2><p>' + graspionT('orderSuccessDesc') + '</p>' +
 '<div style="background:#faf5ff; border-radius:14px; padding:16px; margin:16px 0; display:inline-block;"><div style="font-size:11px; color:#7c3aed; font-weight:800;">⏱ ' + (isPanIndia ? 'Expected Delivery Date' : 'Expected Delivery Time') + '</div><div style="font-size:18px; font-weight:900; color:#1e1b3a; margin-top:4px;">' + deliveryEstimate + '</div></div><br>' +
@@ -3991,6 +4004,8 @@ document.getElementById('myOrdersModal').style.display = 'none';
 });
 
 let myOrdersCache = null;
+function orderRefundAmount(o) { return Math.round((Number(o.total_amount || 0) - Number(o.cancel_fee || 0)) * 100) / 100; }
+function orderRefundNote(o) { return Number(o.cancel_fee) > 0 ? '<br><span style="color:#4b5563;">Paid ₹' + o.total_amount + ' − payment charge ₹' + o.cancel_fee + '</span>' : ''; }
 let myOrdersTab = 'recent';
 async function loadMyOrders(){
 const list = document.getElementById('myOrdersList');
@@ -4206,7 +4221,7 @@ returnHtml = (newShop ? '<div style="margin-top:8px; background:#eef2ff; border-
   '<button data-cancelorder="' + o.id + '" data-paid="' + (o.payment_status === 'paid' && String(o.payment_method || '').toLowerCase().indexOf('cod') === -1 ? '1' : '0') + '" data-amount="' + o.total_amount + '" style="margin-top:8px; background:#fff; color:#b91c1c; border:1.5px solid #fca5a5; padding:8px 12px; border-radius:8px; font-size:12.5px; font-weight:700; cursor:pointer;">✕ Cancel Order</button>';
 } else if (o.status === 'cancelled') {
 returnHtml = '<div style="margin-top:8px; background:#f3f4f6; padding:8px 10px; border-radius:8px; font-size:12.5px; color:#374151;">' + (o.cancelled_by === 'customer' ? 'You cancelled this order' : 'This order was cancelled') + (o.cancellation_reason ? ' · ' + String(o.cancellation_reason).replace(/</g, '&lt;') : '') +
-  (o.payment_status === 'refunded' ? '<br><b style="color:#15803d;">Refund of ₹' + o.total_amount + ' started to your original payment method (usually 5–7 working days).</b>' : (o.payment_status === 'refund_pending' ? '<br><b style="color:#b45309;">Refund of ₹' + o.total_amount + ' is being processed by our team.</b>' : '')) + '</div>';
+  (o.payment_status === 'refunded' ? '<br><b style="color:#15803d;">Refund of ₹' + orderRefundAmount(o) + ' started to your original payment method (usually 5–7 working days).</b>' + orderRefundNote(o) : (o.payment_status === 'refund_pending' ? '<br><b style="color:#b45309;">Refund of ₹' + orderRefundAmount(o) + ' is being processed by our team.</b>' + orderRefundNote(o) : '')) + '</div>';
 } else if (o.status === 'delivered' && o.return_deadline && new Date(o.return_deadline) > new Date()) {
 returnHtml = '<button data-requestreturn="' + o.id + '" style="margin-top:8px; background:#fee2e2; color:#dc2626; border:none; padding:8px 12px; border-radius:8px; font-size:12.5px; font-weight:700; cursor:pointer;">↩ Request Return</button>';
 }
@@ -4240,7 +4255,7 @@ document.querySelectorAll('[data-orderwait]').forEach(function(btn) {
 btn.addEventListener('click', async function() {
   btn.disabled = true;
   try { await fetch(SUPABASE_URL + '/rest/v1/rpc/customer_order_wait', { method: 'POST', headers: { 'apikey': SUPABASE_KEY, 'Authorization': 'Bearer ' + authToken, 'Content-Type': 'application/json' }, body: JSON.stringify({ p_order_id: btn.getAttribute('data-orderwait') }) }); } catch (e) {}
-  if (typeof renderMyOrdersFiltered === 'function') renderMyOrdersFiltered();
+  if (typeof loadMyOrders === 'function') loadMyOrders();
 });
 });
 document.querySelectorAll('[data-cancelorder]').forEach(function(btn) {
@@ -5527,7 +5542,7 @@ function openCancelOrderModal(orderId, paid, amount) {
   wrap.style.cssText = 'position:fixed; inset:0; background:rgba(15,10,30,0.6); z-index:400; display:flex; align-items:flex-end; justify-content:center;';
   wrap.innerHTML = '<div style="background:#fff; width:100%; max-width:480px; border-radius:20px 20px 0 0; padding:20px 18px calc(18px + env(safe-area-inset-bottom,0px)); max-height:90vh; overflow-y:auto;">' +
     '<div style="font-size:17px; font-weight:800; color:#1f2937;">Cancel this order?</div>' +
-    '<div style="font-size:13px; color:#374151; margin:4px 0 12px;">' + (paid ? 'Your ₹' + amount + ' will be refunded to the same payment method (usually 5–7 working days).' : 'Nothing has been charged for this order.') + '</div>' +
+    '<div style="font-size:13px; color:#374151; margin:4px 0 12px;" id="cxMoney">' + (paid ? 'Checking your refund…' : 'Nothing has been charged for this order.') + '</div>' +
     '<div style="font-size:13px; font-weight:700; color:#1f2937; margin-bottom:6px;">Why are you cancelling?</div>' +
     reasons.map(function(r, i) { return '<label style="display:flex; align-items:center; gap:10px; padding:10px 12px; border:1.5px solid #e5e7eb; border-radius:10px; margin-bottom:6px; font-size:14px; color:#1f2937; cursor:pointer;"><input type="radio" name="cxReason" value="' + r + '"' + (i === 0 ? ' checked' : '') + '>' + r + '</label>'; }).join('') +
     '<textarea id="cxNote" rows="2" placeholder="Anything else? (optional)" style="width:100%; box-sizing:border-box; margin-top:4px; padding:10px; border:1.5px solid #e5e7eb; border-radius:10px; font-size:14px; color:#1f2937;"></textarea>' +
@@ -5538,16 +5553,31 @@ function openCancelOrderModal(orderId, paid, amount) {
   const close = function() { wrap.remove(); };
   wrap.addEventListener('click', function(e) { if (e.target === wrap) close(); });
   wrap.querySelector('#cxKeep').addEventListener('click', close);
+  let shownFee = 0;
+  const showMoney = function(p) {
+    shownFee = Number(p.fee || 0);
+    const row = function(a, b, st) { return '<div style="display:flex; justify-content:space-between;' + (st || '') + '"><span>' + a + '</span><span>' + b + '</span></div>'; };
+    wrap.querySelector('#cxMoney').innerHTML = shownFee > 0
+      ? '<div style="background:#fffbeb; border:1px solid #fcd34d; border-radius:10px; padding:10px 12px; line-height:1.8;">' + row('You paid', '₹' + p.paid) + row('Payment company charge', '− ₹' + shownFee) + row('<b>Your refund</b>', '<b>₹' + p.refund + '</b>', ' border-top:1px dashed #fcd34d;') + '</div>'
+      : 'Your full ₹' + p.refund + ' will be refunded to the same payment method (usually 5–7 working days).';
+  };
+  if (paid) {
+    const go = wrap.querySelector('#cxGo'); go.disabled = true; go.style.opacity = '0.5';
+    fetch(SUPABASE_URL + '/functions/v1/customer-cancel-order', { method: 'POST', headers: { 'Content-Type': 'application/json', 'apikey': SUPABASE_KEY, 'Authorization': 'Bearer ' + authToken }, body: JSON.stringify({ order_id: orderId, action: 'preview' }) })
+      .then(async function(r) { const d = await r.json(); if (!r.ok || !d.preview) throw new Error(d.error || ''); showMoney(d.preview); go.disabled = false; go.style.opacity = '1'; })
+      .catch(function(e) { wrap.querySelector('#cxMoney').textContent = ''; wrap.querySelector('#cxErr').textContent = (e && e.message && e.message !== 'Failed to fetch' ? e.message : 'Could not check your refund. Please close this and try again.'); });
+  }
   wrap.querySelector('#cxGo').addEventListener('click', async function() {
     const btn = this; btn.disabled = true; btn.textContent = 'Cancelling...';
     const reason = (wrap.querySelector('input[name="cxReason"]:checked') || {}).value || 'Other';
     try {
-      const res = await fetch(SUPABASE_URL + '/functions/v1/customer-cancel-order', { method: 'POST', headers: { 'Content-Type': 'application/json', 'apikey': SUPABASE_KEY, 'Authorization': 'Bearer ' + authToken }, body: JSON.stringify({ order_id: orderId, reason: reason, note: wrap.querySelector('#cxNote').value.trim() }) });
+      const res = await fetch(SUPABASE_URL + '/functions/v1/customer-cancel-order', { method: 'POST', headers: { 'Content-Type': 'application/json', 'apikey': SUPABASE_KEY, 'Authorization': 'Bearer ' + authToken }, body: JSON.stringify({ order_id: orderId, reason: reason, note: wrap.querySelector('#cxNote').value.trim(), expected_fee: shownFee }) });
       const d = await res.json();
-      if (!res.ok || !d.ok) { wrap.querySelector('#cxErr').textContent = d.error || 'Could not cancel. Please try again.'; btn.disabled = false; btn.textContent = 'Cancel order'; return; }
+      if (!res.ok || !d.ok) { if (d.code === 'FEE_CHANGED' && d.preview) showMoney(d.preview); wrap.querySelector('#cxErr').textContent = d.error || 'Could not cancel. Please try again.'; btn.disabled = false; btn.textContent = 'Cancel order'; return; }
       close();
       alert('✅ Order cancelled.' + (d.refund ? (d.refund.status === 'processed' ? '\n\nRefund of ₹' + d.refund.amount + ' has started to your original payment method (usually 5–7 working days).' : '\n\nYour refund of ₹' + d.refund.amount + ' is being processed by our team.') : ''));
-      if (typeof renderMyOrdersFiltered === 'function') renderMyOrdersFiltered(); else if (typeof loadMyOrders === 'function') loadMyOrders();
+      await loadMyOrders(); // read again from the server, so the new status shows
+      const hist = document.getElementById('ordersTabHistory'); if (hist) hist.click(); // cancelled orders are listed under History
     } catch (e) { wrap.querySelector('#cxErr').textContent = 'Network error. Please try again.'; btn.disabled = false; btn.textContent = 'Cancel order'; }
   });
 }
