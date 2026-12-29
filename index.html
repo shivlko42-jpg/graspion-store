@@ -527,6 +527,17 @@ instead of staying stuck at mobile's 2 columns. */
 #heroBanner.bn-baked { padding:0 !important; min-height:0 !important; aspect-ratio:3 / 1; background-size:cover; }
 @media (max-width: 699px) { #heroBanner.bn-baked { aspect-ratio:8 / 5; } }
 
+/* "What do you need today?" - built from what is really on sale in this area */
+#needStrip { max-width:1280px; margin:18px auto 6px; padding:0 20px; box-sizing:border-box; text-align:left; }
+#needRow { display:flex; gap:12px; overflow-x:auto; padding-bottom:6px; scrollbar-width:none; }
+#needRow::-webkit-scrollbar { display:none; }
+.need { flex:0 0 164px; display:flex; flex-direction:column; background:#fff; border:1px solid #E3DAF6; border-radius:18px; padding:0 0 12px; overflow:hidden; cursor:pointer; text-align:left; font-family:inherit; color:#1E1033; }
+.need .need-pic { width:100%; aspect-ratio:4/3; background:#fff; display:flex; align-items:center; justify-content:center; font-size:40px; }
+.need .need-pic img { width:100%; height:100%; object-fit:cover; display:block; }
+.need b { font-size:15px; font-weight:800; line-height:1.25; padding:10px 12px 0; }
+.need small { font-size:12.5px; color:#4A4060; padding:3px 12px 0; }
+@media (max-width: 900px) { #needStrip { padding:0 14px; } #needStrip .bh-h2 { margin-bottom:10px; } #needRow { gap:10px; } .need { flex-basis:138px; } }
+
 /* ===== Brand hero (premium) ===== */
 /* Mobile keeps the compact 2-line category rail (subcategories open right below it); desktop uses the photo strip */
 @media (max-width: 900px) { #catPhotoStrip { display:none !important; } }
@@ -659,6 +670,8 @@ document.addEventListener('DOMContentLoaded', function() {
 <div id="heroBannerDots" style="display:flex; justify-content:center; gap:6px; margin:10px 0 0;"></div>
 </section>
 
+<section id="needStrip" style="display:none;"><h2 class="bh-h2">What do you need today?</h2><div id="needRow"></div></section>
+
 <div class="trust-row">
 <div class="trust-item">🏪 Trusted shops &amp; co-ops</div>
 <div class="trust-item" id="trustTracking">📍 Live order tracking</div>
@@ -666,7 +679,7 @@ document.addEventListener('DOMContentLoaded', function() {
 <div class="trust-item">🧾 Bill with every order</div>
 </div>
 
-<div id="tfHome" style="display:none;"><button type="button" id="tfHomeBtn"><span style="font-size:28px;" aria-hidden="true">🖨️</span><span><b>Find toner for your printer</b><small>Type the printer model, see the right toner</small></span><i>Find</i></button></div>
+
 
 <div class="db-status">
 <span class="db-status-badge loading" id="dbStatusBadge" style="display:none;">⏳ Connecting...</span>
@@ -696,6 +709,7 @@ document.addEventListener('DOMContentLoaded', function() {
 <div id="midpageBannerWrap" style="display:none; max-width:1200px; margin:0 auto; padding:14px 20px;"></div>
 
 <div id="subcatRailWrap"></div>
+<div id="tfHome" style="display:none;"><button type="button" id="tfHomeBtn"><span style="font-size:28px;" aria-hidden="true">🖨️</span><span><b>Find toner for your printer</b><small>Type the printer model, see the right toner</small></span><i>Find</i></button></div>
 
 <div id="dynamicHomeSections"></div>
 <div id="mainContent">
@@ -1535,6 +1549,7 @@ wrap.querySelectorAll('[data-cat]').forEach(function(el){ el.addEventListener('c
 renderSubcategoryChips();
 }
 function renderSubcategoryChips() {
+if (window.tonerFinderRefresh) tonerFinderRefresh();
 const outerWrap = document.getElementById('subcatRailWrap');
 if (!outerWrap) return;
 if (!activeCategoryId) { outerWrap.innerHTML = ''; return; }
@@ -1873,15 +1888,43 @@ function bhShow(){
     box.style.opacity = '1';
   }, box.childElementCount ? 350 : 0);
 }
+// What is really on sale here, grouped by sub-category. Different main categories come first, so no single shop fills the top.
+function productKinds(pool){
+  const by = {}, all = [];
+  pool.forEach(function(p){ const id = p.subcategoryId || p.categoryId; if (!id) return; if (!by[id]) { by[id] = { id: id, cat: p.categoryId, items: [] }; all.push(by[id]); } by[id].items.push(p); });
+  all.sort(function(a, b){ return b.items.length - a.items.length; });
+  const seen = {}; all.forEach(function(k){ seen[k.cat] = k.turn = (seen[k.cat] || 0) + 1; });
+  return all.sort(function(a, b){ return a.turn - b.turn || a.items.length - b.items.length; }); // small shops first, so a big catalogue does not hide them
+}
+const KIND_LABELS = { 'printer-supplies': 'Toner & drums', 'printers-scanners': 'Printers', 'cooking-oil-ghee': 'Cooking oil & ghee', 'indian-sweets-mithai': 'Sweets & mithai' };
+function renderNeedStrip(){
+  const strip = document.getElementById('needStrip'), row = document.getElementById('needRow'); if (!strip || !row) return;
+  const kinds = productKinds(productPool.filter(function(p){ return p.stock > 0 && productMatchesPincode(p, selectedPin); })).slice(0, 12);
+  strip.style.display = kinds.length > 1 ? '' : 'none';
+  const html = kinds.map(function(k){
+    const c = categoryList.find(function(x){ return x.id === k.id; }); if (!c) return '';
+    const pic = k.items.find(function(p){ return p.image; }), low = Math.min.apply(null, k.items.map(function(p){ return Number(p.price); }));
+    return '<button type="button" class="need" data-need="' + k.id + '" data-needcat="' + k.cat + '"><span class="need-pic">' + (pic ? '<img src="' + smallPhoto(pic.image, 300) + '" alt="" loading="lazy">' : '🛍️') + '</span><b>' + (KIND_LABELS[c.slug] || c.name) + '</b><small>From ₹' + low.toLocaleString('en-IN') + '</small></button>';
+  }).join('');
+  if (row.dataset.html === html) return;
+  row.dataset.html = html; row.innerHTML = html;
+}
+document.getElementById('needRow').addEventListener('click', function(e){
+  const b = e.target.closest('[data-need]'); if (!b) return;
+  activeCategoryId = b.getAttribute('data-needcat'); activeSubcategoryId = b.getAttribute('data-need') === activeCategoryId ? null : b.getAttribute('data-need'); productsShowAll = false;
+  renderQuickCategories(); renderProducts(selectedPin);
+  const t = document.getElementById('subcatRailWrap'); if (t) window.scrollTo({ top: t.getBoundingClientRect().top + window.scrollY - 130, behavior: 'smooth' });
+});
 function renderBrandHero(){
   const box = document.getElementById('bhCollage'); if (!box) return;
-  // Round-robin over categories so each set of 3 photos comes from different categories (and shops),
-  // and over time every category that has products with photos gets its turn.
+  // Each set of 3 photos shows different kinds of products (printer, toner, oil...), different shops first.
   const pool = productPool.filter(function(p){ return p.image && productMatchesPincode(p, selectedPin); });
-  const byCat = {}, cats = [];
-  pool.forEach(function(p){ const c = p.categoryId || 'x'; if (!byCat[c]) { byCat[c] = []; cats.push(c); } byCat[c].push(p); });
-  const order = [];
-  for (let round = 0; order.length < pool.length; round++) cats.forEach(function(c){ if (byCat[c][round]) order.push(byCat[c][round]); });
+  const kinds = productKinds(pool), order = [], rounds = Math.min(12, Math.max.apply(null, [0].concat(kinds.map(function(k){ return k.items.length; }))));
+  for (let round = 0; round < rounds; round++) kinds.forEach(function(k){
+    const p = k.items[round % k.items.length];
+    if (order.slice(order.length - order.length % 3).indexOf(p) === -1) order.push(p); // never twice in one set
+  });
+  while (order.length > 3 && order.length % 3) order.pop();
   const key = order.map(function(p){ return p.id; }).join(',');
   if (key !== bhKey) {
     bhKey = key; bhOrder = order; bhStep = 0;
@@ -2058,7 +2101,7 @@ wireProductCardEvents(dealGrid);
 renderDynamicHomeSections();
 renderRecentlyViewed();
 renderTopCategories();
-try { renderBrandHero(); renderCatPhotoStrip(); } catch (e) {}
+try { renderBrandHero(); renderNeedStrip(); renderCatPhotoStrip(); } catch (e) {}
 document.querySelectorAll('[data-viewid]').forEach(function(card){ card.addEventListener('click', function(){ openProductDetail(card.getAttribute('data-viewid')); }); });
 document.querySelectorAll('[data-thumbswap]').forEach(function(thumb){ thumb.addEventListener('click', function(e){ e.stopPropagation(); const id = thumb.getAttribute('data-thumbswap'); const src = thumb.getAttribute('data-src'); const mainImg = document.querySelector('[data-mainimg="' + id + '"]'); if (mainImg) mainImg.src = src; thumb.parentElement.querySelectorAll('.thumb-img').forEach(function(t){ t.classList.remove('active'); }); thumb.classList.add('active'); }); });
 }
@@ -5164,6 +5207,7 @@ variantSelectorHtml +
   }).join('');
 })() +
 (p.fullFeatures && p.fullFeatures.split('\n').filter(function(l){return l.trim();}).length > 0 ? '<div style="margin-top:14px;"><div style="font-size:13px; font-weight:800; margin-bottom:6px;">✨ Product Highlights</div><ul style="font-size:12.5px; color:#4b5563; line-height:1.7; padding-left:18px; margin:0;">' + p.fullFeatures.split('\n').filter(function(l){return l.trim();}).map(function(l){ return '<li>' + l.trim() + '</li>'; }).join('') + '</ul></div>' : '') +
+(/^Works in place of /m.test(p.fullFeatures || '') && window.openTonerFinder ? '<button type="button" id="pdTonerCheck" style="margin-top:12px; width:100%; background:#fff; color:#5b21b6; border:1.5px solid #d6d0ea; border-radius:12px; padding:12px; font-size:14px; font-weight:700; cursor:pointer; font-family:inherit;">🖨️ Check the toner for your printer</button>' : '') +
 (function() {
   // 3 tap-to-expand blocks — each only appears if there's actually
   // something in it (whatever the vendor filled in when adding the
@@ -5493,6 +5537,7 @@ function closeProductDetailModal() {
   }
 }
 document.getElementById('closeProductDetailBtn').addEventListener('click', closeProductDetailModal);
+document.getElementById('productDetailContent').addEventListener('click', function(e) { if (e.target.closest('#pdTonerCheck')) { closeProductDetailModal(); openTonerFinder(''); } });
 document.getElementById('pdShareBtn').addEventListener('click', async function() {
   const url = window.location.href;
   if (navigator.share) {
@@ -6071,7 +6116,7 @@ if (/[?&#]track(=|&|$)/.test(location.search + location.hash)) setTimeout(openTr
     else if (br) { brand = brand === br ? '' : br; brands(); draw(); }
   });
   $('tfHomeBtn').addEventListener('click', function() { openTonerFinder(''); });
-  window.tonerFinderRefresh = function() { $('tfHome').style.display = build().length ? '' : 'none'; if (!$('tonerFinder').hidden) draw(); };
+  window.tonerFinderRefresh = function() { $('tfHome').style.display = build().some(function(d) { return d.p.categoryId === activeCategoryId && (!activeSubcategoryId || d.p.subcategoryId === activeSubcategoryId); }) && activeCategoryId ? '' : 'none'; if (!$('tonerFinder').hidden) draw(); };
   if (typeof productPool !== 'undefined' && productPool.length) window.tonerFinderRefresh();
 })();
 </script>
