@@ -918,9 +918,9 @@ Continue with Google
 <div class="empty-state" id="returnsEmpty" style="display:none;">No return requests</div>
 </details>
 
-<details class="panel" data-section="returns">
-<summary style="cursor:pointer; list-style:none;"><h3 style="display:inline;">💵 Refunds ▾</h3></summary>
-<p style="font-size:10.5px; color:#9ca3af; margin:8px 0 10px;">Approved returns appear here — mark as refunded once you've actually sent the money back (bank/UPI, done outside this app).</p>
+<details class="panel" data-section="returns" id="refundsPanel">
+<summary style="cursor:pointer; list-style:none;"><h3 style="display:inline;">💵 Refunds ▾</h3> <span id="refundsCount" style="font-size:12px; font-weight:800; color:#b91c1c;"></span></summary>
+<p style="font-size:12px; color:#4b5563; margin:8px 0 10px;"><b style="color:#15803d;">Green</b> = money already sent, do nothing. <b style="color:#b91c1c;">Red</b> = you have to send the money, then press Mark Refunded.</p>
 <div id="refundsList"></div>
 <div class="empty-state" id="refundsEmpty" style="display:none;">No refunds yet</div>
 </details>
@@ -2127,7 +2127,7 @@ allPairings = pairingsRes.ok ? await pairingsRes.json() : [];
 allCatalogItems = catalogItemsRes.ok ? await catalogItemsRes.json() : [];
 allCatalogPermissions = catalogPermsRes.ok ? await catalogPermsRes.json() : [];
 allReturns = returnsRes.ok ? await returnsRes.json() : [];
-allRefunds = refundsRes.ok ? await refundsRes.json() : [];
+allRefunds = refundsRes.ok ? await refundsRes.json() : []; refundsLoaded = refundsRes.ok;
 allCoupons = couponsRes.ok ? await couponsRes.json() : [];
 allHomepageSections = homepageSectionsRes.ok ? await homepageSectionsRes.json() : [];
 try {
@@ -2325,6 +2325,8 @@ const orderId = btn.getAttribute('data-assignrider');
 const riderId = document.getElementById('riderpick-' + orderId).value;
 if (!riderId) { alert('Please pick a rider first'); return; }
 btn.disabled = true; btn.textContent = '...';
+const liveOrder = await adminFreshOrder(orderId);
+if (!liveOrder || liveOrder.status === 'cancelled' || adminRefundStarted(liveOrder)) { alert(liveOrder ? 'This order is already cancelled. No rider was assigned.' : 'Could not check this order. Please try again.'); loadAllData(); return; }
 await fetch(SUPABASE_URL + '/rest/v1/orders?id=eq.' + orderId, { method: 'PATCH', headers: { 'apikey': SUPABASE_KEY, 'Authorization': 'Bearer ' + authToken, 'Content-Type': 'application/json' }, body: JSON.stringify({ rider_id: riderId, status: 'shipped' }) });
 loadAllData();
 });
@@ -2360,7 +2362,7 @@ const itemsListHtml = orderItems.length > 0 ? orderItems.map(function(it) {
   return '<div style="display:flex; justify-content:space-between; font-size:11.5px; padding:4px 0; border-bottom:1px solid #f7f6fb;"><span>' + (prod ? prod.name : 'Item') + (it.variant_details ? ' (' + it.variant_details + ')' : '') + ' × ' + it.quantity + '</span><b>₹' + (it.price * it.quantity).toLocaleString('en-IN') + '</b></div>';
 }).join('') : '<div style="font-size:11px; color:#9ca3af;">No items found</div>';
 const paymentSummaryHtml = '<div style="background:#f7f6fb; border-radius:10px; padding:10px; margin-bottom:10px;"><div style="font-size:11px; font-weight:700; color:#6b7280; margin-bottom:6px;">🛒 Items</div>' + itemsListHtml +
-  '<div style="font-size:11px; font-weight:700; color:#6b7280; margin:10px 0 4px;">💳 Payment</div><div style="font-size:11.5px;">' + ((orderObj && orderObj.payment_status === 'paid') ? '✓ Paid Online (' + (orderObj.payment_method || 'Razorpay') + ')' : (orderObj && (orderObj.payment_method || '').toLowerCase() === 'cod' ? '💵 Cash on Delivery — ₹' + orderObj.total_amount + ' to collect' : '⚠️ Payment Pending')) + '</div>' +
+  '<div style="font-size:11px; font-weight:700; color:#6b7280; margin:10px 0 4px;">💳 Payment</div><div style="font-size:11.5px;">' + ((orderObj && orderObj.payment_status === 'refunded') ? '↩️ Refunded ₹' + orderObj.total_amount : (orderObj && orderObj.payment_status === 'refund_pending') ? '⚠️ Refund of ₹' + orderObj.total_amount + ' not sent yet — see Returns & Refunds' : (orderObj && orderObj.payment_status === 'paid') ? '✓ Paid Online (' + (orderObj.payment_method || 'Razorpay') + ')' : (orderObj && (orderObj.payment_method || '').toLowerCase() === 'cod' ? '💵 Cash on Delivery — ₹' + orderObj.total_amount + ' to collect' : '⚠️ Payment Pending')) + '</div>' +
   '<div style="font-size:11px; font-weight:700; color:#6b7280; margin:10px 0 4px;">📍 Delivery Address</div><div style="font-size:11.5px;">' + ((orderObj && (orderObj.customer_address || orderObj.address)) || 'Not provided') + '</div>' +
 (orderObj && orderObj.delivery_proof_photo ? '<div style="font-size:11px; font-weight:700; color:#6b7280; margin:10px 0 4px;">📸 Delivery Proof</div><a href="' + orderObj.delivery_proof_photo + '" target="_blank"><img src="' + orderObj.delivery_proof_photo + '" style="width:100%; max-width:200px; border-radius:10px;"></a>' : '') + '</div>';
 
@@ -2413,15 +2415,22 @@ const patchBody = { status: newStatus };
 if (newStatus === 'cancelled') {
 const reason = prompt('Please provide a reason for cancelling this order:');
 if (!reason || !reason.trim()) { alert('Cancellation requires a reason. No changes made.'); renderOrders(); return; }
-patchBody.cancellation_reason = reason.trim();
-patchBody.cancelled_by = 'admin';
+sel.disabled = true;
+const cancelledNow = await adminCancelOrder(id, reason.trim());
+if (!cancelledNow) { loadAllData(); return; }
+} else {
+// Look at the order as it is right now: never move a refunded order ahead again
+sel.disabled = true;
+const live = await adminFreshOrder(id);
+if (!live) { alert('Could not check this order. No changes made. Please try again.'); loadAllData(); return; }
+if (adminRefundStarted(live) || (live.status === 'cancelled' && adminPaidOnline(live))) { alert('This order is cancelled and its money is refunded or waiting for refund, so it cannot be started again. No changes made. The customer has to place a new order.'); loadAllData(); return; }
 }
 if (newStatus === 'delivered') {
 const deadline = new Date(); deadline.setDate(deadline.getDate() + 7);
 patchBody.delivered_at = new Date().toISOString();
 patchBody.return_deadline = deadline.toISOString();
 }
-await fetch(SUPABASE_URL + '/rest/v1/orders?id=eq.' + id, {
+if (newStatus !== 'cancelled') await fetch(SUPABASE_URL + '/rest/v1/orders?id=eq.' + id, {
 method: 'PATCH',
 headers: { 'apikey': SUPABASE_KEY, 'Authorization': 'Bearer ' + authToken, 'Content-Type': 'application/json' },
 body: JSON.stringify(patchBody)
@@ -3345,7 +3354,7 @@ loadAllData();
 let allProductRelations = [];
 let allProductEvents = [];
 let allReturns = [];
-let allRefunds = [];
+let allRefunds = []; let refundsLoaded = false;
 function renderRelatedProducts() {
 const selA = document.getElementById('relProductA');
 const selB = document.getElementById('relProductB');
@@ -4490,7 +4499,7 @@ return '<div class="item-card" style="flex-direction:column; align-items:stretch
 '<option value="seller_wrong_item">Seller — Wrong item sent</option>' +
 '<option value="seller_damaged">Seller — Damaged in transit (packaging fault)</option>' +
 '</select>' +
-'<label style="font-size:9.5px; color:#6b7280; margin-top:2px; display:block;">Auto-refund grace period (vendor can raise a claim within this window)</label>' +
+'<label style="font-size:9.5px; color:#6b7280; margin-top:2px; display:block;">Waiting time before refund (vendor can raise a claim within this window)</label>' +
 '<select class="form-input" id="graceDays-' + r.id + '" style="font-size:11px; margin:4px 0 8px;">' +
 '<option value="3">3 days</option><option value="5">5 days</option><option value="7">7 days</option>' +
 '</select>' +
@@ -4500,7 +4509,7 @@ return '<div class="item-card" style="flex-direction:column; align-items:stretch
 const awaitingHtml = awaitingAuto.map(function(r) {
 const order = allOrders.find(function(o) { return o.id === r.order_id; });
 const dateStr = r.auto_refund_at ? new Date(r.auto_refund_at).toLocaleDateString('en-IN', { day:'numeric', month:'short' }) : '—';
-return '<div class="item-card" style="flex-direction:column; align-items:stretch; border:1.5px dashed #9ca3af;"><div class="ic-info"><div class="ic-title">⏳ Auto-refund scheduled — Order #' + r.order_id.slice(0,8) + (order ? ' — ' + order.customer_name : '') + '</div><div class="ic-sub">Approved. Will refund automatically on ' + dateStr + ' unless the vendor raises a claim before then.</div></div></div>';
+return '<div class="item-card" style="flex-direction:column; align-items:stretch; border:1.5px dashed #9ca3af;"><div class="ic-info"><div class="ic-title">⏳ Waiting time running — Order #' + r.order_id.slice(0,8) + (order ? ' — ' + order.customer_name : '') + '</div><div class="ic-sub">Approved. After ' + dateStr + ' it comes in the Refunds list below, and then YOU send the money. If the vendor raises a claim before that, it stops.</div></div></div>';
 }).join('');
 
 list.innerHTML = disputedHtml + pendingHtml + awaitingHtml;
@@ -4535,6 +4544,7 @@ const ret = allReturns.find(function(r) { return r.id === id; });
 if (!ret) return;
 const order = allOrders.find(function(o) { return o.id === ret.order_id; });
 if (!order) return;
+if (allRefunds.find(function(rf) { return rf.return_id === ret.id; })) { alert('A refund for this return is already in the Refunds list.'); return; }
 btn.disabled = true;
 await fetch(SUPABASE_URL + '/rest/v1/order_returns?id=eq.' + id, { method: 'PATCH', headers: { 'apikey': SUPABASE_KEY, 'Authorization': 'Bearer ' + authToken, 'Content-Type': 'application/json' }, body: JSON.stringify({ dispute_status: 'resolved_refund' }) });
 await fetch(SUPABASE_URL + '/rest/v1/refunds', { method: 'POST', headers: { 'apikey': SUPABASE_KEY, 'Authorization': 'Bearer ' + authToken, 'Content-Type': 'application/json' }, body: JSON.stringify({ order_id: ret.order_id, return_id: ret.id, amount: order.total_amount, status: 'pending' }) });
@@ -4551,24 +4561,136 @@ loadAllData();
 });
 }
 
+// ---------- Safe cancel + refund helpers ----------
+// Rule: a refund is sent automatically only by the customer-cancel-order function (Razorpay).
+// refunds.status: processed = sent by Razorpay automatically, completed = sent by admin, pending = NOT sent yet.
+function adminHdr(extra) { return Object.assign({ 'apikey': SUPABASE_KEY, 'Authorization': 'Bearer ' + authToken, 'Content-Type': 'application/json' }, extra || {}); }
+function adminIsCod(o) { return String(o.payment_method || '').toLowerCase().indexOf('cod') !== -1; }
+function adminPaidOnline(o) { return o.payment_status === 'paid' && !adminIsCod(o); }
+function adminRefundStarted(o) { return o.payment_status === 'refunded' || o.payment_status === 'refund_pending'; }
+async function adminFreshOrder(id) {
+try {
+const r = await fetch(SUPABASE_URL + '/rest/v1/orders?id=eq.' + id + '&select=id,order_number,status,payment_status,payment_method,total_amount,rider_id', { headers: adminHdr(), cache: 'no-store' });
+const rows = r.ok ? await r.json() : [];
+return rows[0] || null;
+} catch (e) { return null; }
+}
+async function adminOrderRefunds(orderId) { // null = could not check
+try {
+const r = await fetch(SUPABASE_URL + '/rest/v1/refunds?order_id=eq.' + orderId + '&select=id,status', { headers: adminHdr(), cache: 'no-store' });
+return r.ok ? await r.json() : null;
+} catch (e) { return null; }
+}
+// Cancels only if the order is still exactly as we just saw it (same status and payment)
+async function adminDirectCancel(o, reason) {
+const pay = o.payment_status ? 'eq.' + o.payment_status : 'is.null';
+try {
+const r = await fetch(SUPABASE_URL + '/rest/v1/orders?id=eq.' + o.id + '&status=eq.' + o.status + '&payment_status=' + pay, { method: 'PATCH', headers: adminHdr({ 'Prefer': 'return=representation' }), body: JSON.stringify({ status: 'cancelled', cancelled_by: 'admin', cancellation_reason: reason }) });
+const rows = r.ok ? await r.json() : [];
+return Array.isArray(rows) && rows.length === 1;
+} catch (e) { return false; }
+}
+// Returns true only when the order was really cancelled
+async function adminCancelOrder(id, reason) {
+const o = await adminFreshOrder(id);
+if (!o) { alert('Could not check this order. No changes made. Please try again.'); return false; }
+if (o.status === 'cancelled') { alert('This order is already cancelled.'); return false; }
+const name = '#' + (o.order_number || o.id.slice(0, 8));
+if (adminRefundStarted(o)) { alert('The refund for ' + name + ' has already started. No changes made.'); return false; }
+if (!adminPaidOnline(o)) {
+if (!adminIsCod(o) && !confirm(name + ' was an online order, but no payment is recorded.\n\nIf the customer says the money was cut, check Razorpay first.\n\nCancel this order?')) return false;
+if (await adminDirectCancel(o, reason)) { alert('✅ Order ' + name + ' cancelled. No online payment, so no refund.'); return true; }
+alert('The order was NOT cancelled. It may have just changed. Please check it again.'); return false;
+}
+if (o.status === 'delivered' || o.status === 'returned') { alert('This order is already delivered and paid. Please use Returns & Refunds. No changes made.'); return false; }
+const left = ['pending', 'confirmed', 'preparing'].indexOf(o.status) === -1 || !!o.rider_id || allShipments.some(function(s) { return s.order_id === o.id; });
+if (!left) {
+if (!confirm('Customer has paid ₹' + o.total_amount + ' online for ' + name + '.\n\nThe order will be cancelled and Razorpay will send the money back automatically.\n\nContinue?')) return false;
+try {
+const r = await fetch(SUPABASE_URL + '/functions/v1/customer-cancel-order', { method: 'POST', headers: adminHdr(), body: JSON.stringify({ order_id: o.id, reason: reason }) });
+const d = await r.json();
+if (!r.ok || !d.ok) { alert('Not cancelled: ' + (d.error || 'please try again') + '\n\nDo not send any money. Look at the order again first.'); return false; }
+if (d.refund && d.refund.status === 'processed') alert('✅ Order ' + name + ' cancelled.\n\n₹' + d.refund.amount + ' refund started automatically by Razorpay. Do NOT send it again.');
+else alert('⚠️ Order ' + name + ' is cancelled, but the automatic refund did NOT go' + (d.refund && d.refund.note ? ' (' + d.refund.note + ')' : '') + '.\n\nPlease open Returns & Refunds. It is shown there in red.');
+return true;
+} catch (e) { alert('No reply from the server, so the result is not known.\n\nDo NOT send any money. Reload this page, then look at Returns & Refunds.'); return false; }
+}
+// Paid online, but the parcel has already left the shop: no automatic refund here
+if (!confirm('⚠️ ' + name + ' has already left the shop, or a rider/courier is booked.\n\nCancel ONLY if the parcel is back with the shop.\n\n₹' + o.total_amount + ' will NOT be refunded automatically. It will come in the Refunds list and YOU have to send it.\n\nContinue?')) return false;
+const before = await adminOrderRefunds(o.id);
+if (before === null) { alert('Could not check old refunds. No changes made. Please try again.'); return false; }
+if (!(await adminDirectCancel(o, reason))) { alert('The order was NOT cancelled. It may have just changed. Please check it again.'); return false; }
+let saved = before.length > 0;
+if (!saved) {
+try {
+const ins = await fetch(SUPABASE_URL + '/rest/v1/refunds', { method: 'POST', headers: adminHdr(), body: JSON.stringify({ order_id: o.id, amount: o.total_amount, method: 'original_payment', status: 'pending' }) });
+saved = ins.ok;
+if (saved) await fetch(SUPABASE_URL + '/rest/v1/orders?id=eq.' + o.id, { method: 'PATCH', headers: adminHdr(), body: JSON.stringify({ payment_status: 'refund_pending' }) });
+} catch (e) {}
+}
+alert('Order ' + name + ' cancelled.\n\n⚠️ ₹' + o.total_amount + ' is NOT refunded yet. Open Returns & Refunds and send it.');
+return true;
+}
+// Cancelled, paid online, but no refund entry at all (for example the internet broke in between)
+function ordersMissingRefund() {
+return allOrders.filter(function(o) {
+return o.status === 'cancelled' && !adminIsCod(o) && (o.payment_status === 'paid' || o.payment_status === 'refund_pending') && !allRefunds.some(function(r) { return r.order_id === o.id; });
+});
+}
 function renderRefunds() {
 const list = document.getElementById('refundsList');
 const empty = document.getElementById('refundsEmpty');
-if (allRefunds.length === 0) { empty.style.display = 'block'; list.innerHTML = ''; return; }
+const count = document.getElementById('refundsCount');
+if (!refundsLoaded) { empty.style.display = 'none'; count.textContent = ''; list.innerHTML = '<div style="color:#b91c1c; font-size:13px; font-weight:700;">Refund list could not load. Do not send any money. Please reload the page.</div>'; return; }
+const rows = ordersMissingRefund().map(function(o) { return { id: '', order_id: o.id, amount: o.total_amount, status: 'missing' }; }).concat(allRefunds);
+const isSent = function(r) { return r.status === 'processed' || r.status === 'completed'; };
+rows.sort(function(a, b) { return (isSent(a) ? 1 : 0) - (isSent(b) ? 1 : 0); });
+const due = rows.filter(function(r) { return !isSent(r); });
+count.textContent = due.length ? '⚠️ ' + due.length + ' to send' : '';
+if (due.length) document.getElementById('refundsPanel').open = true;
+if (rows.length === 0) { empty.style.display = 'block'; list.innerHTML = ''; return; }
 empty.style.display = 'none';
-list.innerHTML = allRefunds.map(function(r) {
-const isDone = r.status === 'completed';
-return '<div class="item-card"><div class="ic-info"><div class="ic-title">Order #' + r.order_id.slice(0,8) + ' — ₹' + r.amount + '</div><div class="ic-sub">' + (isDone ? '✓ Refunded ' + new Date(r.refund_date).toLocaleDateString('en-IN') : '⏳ Pending') + '</div></div>' +
-(isDone ? '' : '<div class="item-actions"><button class="icon-btn on-btn" data-refunddone="' + r.id + '">✓ Mark Refunded</button></div>') + '</div>';
+list.innerHTML = rows.map(function(r) {
+const o = allOrders.find(function(x) { return x.id === r.order_id; }) || {};
+const title = '<div class="ic-title">#' + (o.order_number || String(r.order_id || '').slice(0, 8)) + (o.customer_name ? ' — ' + o.customer_name : '') + ' — ₹' + r.amount + '</div>';
+const when = r.refund_date ? ' on ' + new Date(r.refund_date).toLocaleDateString('en-IN') : '';
+if (isSent(r)) return '<div class="item-card" style="border-left:4px solid #15803d;"><div class="ic-info">' + title + '<div class="ic-sub" style="color:#15803d; font-weight:700;">' + (r.status === 'processed' ? '✅ Sent automatically by Razorpay' + when + '. Do not send again.' : '✅ Marked as sent by admin' + when) + '</div></div></div>';
+const how = !o.id ? 'Order details not found. Check the order before sending any money.' : (adminIsCod(o) ? 'COD order: send by UPI or bank' + (o.customer_phone ? ' (customer phone ' + o.customer_phone + ')' : '') + '.' : 'Paid online: open Razorpay → Payments → this payment. If a refund is already there, do not send again. If not, refund it there.<span data-payref="' + r.order_id + '"></span>');
+return '<div class="item-card" style="flex-direction:column; align-items:stretch; border:1.5px solid #dc2626;"><div class="ic-info">' + title + '<div class="ic-sub" style="color:#b91c1c; font-weight:800;">⚠️ Money NOT sent yet</div><div class="ic-sub" style="font-size:12px; color:#374151;">' + how + '</div></div>' +
+'<div class="item-actions" style="margin-top:8px;"><button class="icon-btn on-btn" data-refunddone="' + r.id + '" data-refundorder="' + r.order_id + '">✓ Mark Refunded</button></div></div>';
 }).join('');
 document.querySelectorAll('[data-refunddone]').forEach(function(btn) {
 btn.addEventListener('click', async function() {
-if (!confirm('Confirm you have sent this refund to the customer?')) return;
-const id = btn.getAttribute('data-refunddone');
-await fetch(SUPABASE_URL + '/rest/v1/refunds?id=eq.' + id, { method: 'PATCH', headers: { 'apikey': SUPABASE_KEY, 'Authorization': 'Bearer ' + authToken, 'Content-Type': 'application/json' }, body: JSON.stringify({ status: 'completed', refund_date: new Date().toISOString() }) });
+if (!confirm('Have you really sent this money, and seen it in Razorpay / UPI / bank?\n\nThis button only saves a note. It does not send any money.')) return;
+btn.disabled = true;
+let id = btn.getAttribute('data-refunddone'); const orderId = btn.getAttribute('data-refundorder'); let ok = false;
+try {
+if (!id) {
+const old = await adminOrderRefunds(orderId);
+const o = allOrders.find(function(x) { return x.id === orderId; });
+if (old === null || old.length || !o) { alert('The refund list has changed. Please look at it again.'); loadAllData(); return; }
+const ins = await fetch(SUPABASE_URL + '/rest/v1/refunds', { method: 'POST', headers: adminHdr({ 'Prefer': 'return=representation' }), body: JSON.stringify({ order_id: orderId, amount: o.total_amount, method: 'original_payment', status: 'pending' }) });
+const made = ins.ok ? await ins.json() : []; id = made[0] ? made[0].id : '';
+}
+if (id) {
+const r = await fetch(SUPABASE_URL + '/rest/v1/refunds?id=eq.' + id + '&status=eq.pending', { method: 'PATCH', headers: adminHdr({ 'Prefer': 'return=representation' }), body: JSON.stringify({ status: 'completed', refund_date: new Date().toISOString() }) });
+ok = r.ok && (await r.json()).length === 1;
+}
+} catch (e) {}
+if (!ok) alert('Not saved. The list may have changed. Please look at it again.');
 loadAllData();
 });
 });
+fillRefundPaymentIds(due);
+}
+async function fillRefundPaymentIds(due) {
+const ids = due.map(function(r) { return r.order_id; }).filter(Boolean);
+if (!ids.length) return;
+try {
+const r = await fetch(SUPABASE_URL + '/rest/v1/payments?order_id=in.(' + ids.join(',') + ')&status=eq.paid&select=order_id,gateway_ref_id', { headers: adminHdr() });
+if (!r.ok) return;
+(await r.json()).forEach(function(p) { const el = document.querySelector('[data-payref="' + p.order_id + '"]'); if (el && p.gateway_ref_id) el.textContent = ' Payment ID: ' + p.gateway_ref_id; });
+} catch (e) {}
 }
 
 // ===================== SALES REPORTS (Order Mgmt Phase 9/10) =====================
@@ -4722,12 +4844,11 @@ document.addEventListener('click', async function(e) {
     if (!r.ok || !d.ok) { alert((d && (d.error || d.message)) || 'Could not pass the order'); pass.disabled = false; return; }
     alert('✅ Order passed. The new shop now has to accept it.'); loadAttentionOrders();
   } else if (can) {
-    if (!confirm('Cancel this order? Online payments are refunded automatically.')) return;
+    if (!confirm('Cancel this order?')) return;
     can.disabled = true;
-    const r = await fetch(SUPABASE_URL + '/functions/v1/customer-cancel-order', { method: 'POST', headers: hdr, body: JSON.stringify({ order_id: can.getAttribute('data-attncancel'), reason: 'Shop could not accept in time' }) });
-    const d = await r.json().catch(function() { return {}; });
-    if (!r.ok || !d.ok) { alert((d && d.error) || 'Could not cancel'); can.disabled = false; return; }
-    alert('✅ Order cancelled' + (d.refund ? ' · refund ' + d.refund.status : '')); loadAttentionOrders();
+    const done = await adminCancelOrder(can.getAttribute('data-attncancel'), 'Shop could not accept in time');
+    if (!done) can.disabled = false;
+    loadAllData(); loadAttentionOrders();
   }
 });
 setTimeout(loadAttentionOrders, 3000);
