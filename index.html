@@ -2400,7 +2400,12 @@ headers: { 'apikey': SUPABASE_KEY, 'Authorization': 'Bearer ' + SUPABASE_KEY, 'C
 body: JSON.stringify({ order_id: orderId, product_id: i.id, quantity: i.qty, price: i.price, variant_id: i.variantId || null, variant_details: i.variantLabel || null, quote_id: i.quoteId || null })
 });
 });
-await Promise.all(itemInserts);
+const itemResults = await Promise.all(itemInserts);
+if (itemResults.some(function(r) { return !r.ok; })) {
+window.lastOrderDebug = 'Order item insert failed — HTTP ' + itemResults.map(function(r) { return r.status; }).join(',');
+console.error('[Graspion order debug]', window.lastOrderDebug);
+return null;
+}
 orderIds.push(orderId);
 }
 // Remember this address for next time — only for logged-in customers (a
@@ -2428,11 +2433,20 @@ const result = await createOrderRecord('pending');
 if (!result || !result.orderIds || result.orderIds.length === 0) { return { success: false }; }
 const orderIds = result.orderIds;
 try {
-const verifiedOrderRes = await fetch(SUPABASE_URL + '/rest/v1/orders?id=in.(' + orderIds.join(',') + ')&select=total_amount', {
-headers: { 'apikey': SUPABASE_KEY, 'Authorization': 'Bearer ' + SUPABASE_KEY }
+// Always charge exactly the total saved in the database: verify-razorpay-payment compares with that same number
+const totalRes = await fetch(SUPABASE_URL + '/rest/v1/rpc/order_total_by_ids', {
+method: 'POST',
+headers: { 'apikey': SUPABASE_KEY, 'Authorization': 'Bearer ' + SUPABASE_KEY, 'Content-Type': 'application/json' },
+body: JSON.stringify({ p_ids: orderIds })
 });
-const verifiedOrderRows = await verifiedOrderRes.json();
-const verifiedTotal = (verifiedOrderRows && verifiedOrderRows.length > 0) ? verifiedOrderRows.reduce(function(sum, o){ return sum + Number(o.total_amount); }, 0) : cartTotals().total;
+const totalData = totalRes.ok ? await totalRes.json() : null;
+const verifiedTotal = totalData ? Number(totalData.total) : 0;
+if (!totalData || Number(totalData.count) !== orderIds.length || !(verifiedTotal > 0)) {
+window.lastOrderDebug = 'Could not read the saved order total — HTTP ' + totalRes.status;
+console.error('[Graspion order debug]', window.lastOrderDebug);
+return { success: false };
+}
+if (Math.abs(verifiedTotal - cartTotals().total) > 1 && !confirm('The final amount for this order is ₹' + verifiedTotal.toLocaleString('en-IN') + '. Continue to payment?')) { return { success: false, dismissed: true }; }
 // Step 2: ask our Edge Function to create a Razorpay order (Key Secret never touches this browser)
 const createRes = await fetch(SUPABASE_URL + '/functions/v1/create-razorpay-order', {
 method: 'POST',
@@ -2473,8 +2487,9 @@ graspion_order_ids: orderIds
 });
 const verifyData = await verifyRes.json();
 if (!verifyData.verified) { window.lastOrderDebug = 'Payment verification failed — HTTP ' + verifyRes.status + ': ' + JSON.stringify(verifyData); console.error('[Graspion order debug]', window.lastOrderDebug); }
+if (!verifyData.verified) window.graspionPaidUnconfirmed = response.razorpay_payment_id;
 resolve({ success: !!verifyData.verified });
-} catch (e) { resolve({ success: false }); }
+} catch (e) { window.graspionPaidUnconfirmed = response.razorpay_payment_id; resolve({ success: false }); }
 },
 modal: {
 ondismiss: function(){ resolve({ success: false, dismissed: true }); }
@@ -2735,6 +2750,7 @@ btn.textContent = '⏳ ' + graspionT('processingOrder');
 btn.disabled = true;
 window.lastOrderDebug = null;
 window.lastOrderUserMessage = null;
+window.graspionPaidUnconfirmed = null;
 if (selectedPayMethod === 'cod') {
 const saved = await saveOrderToDatabase();
 checkoutStep = saved ? 'success' : 'error';
@@ -2783,6 +2799,11 @@ document.getElementById('closeSuccessBtn').addEventListener('click', function() 
 else if(checkoutStep === 'error'){
 const showDebug = new URLSearchParams(window.location.search).get('debug') === '1';
 const isStockIssue = window.lastOrderUserMessage === 'stock';
+if (window.graspionPaidUnconfirmed) { // money may already be taken: never ask to pay again
+const payId = String(window.graspionPaidUnconfirmed).replace(/[^A-Za-z0-9_]/g, '');
+wrap.innerHTML = '<div class="success-box"><div class="tick">⏳</div><h2>We are checking your payment</h2><p>Your payment may have gone through, but the order is not confirmed yet. <b>Please do not pay again.</b> Send us this payment ID on WhatsApp and we will help you.</p><p style="font-size:14px; font-weight:800; margin-top:10px; word-break:break-all;">' + payId + '</p><a href="https://wa.me/' + String(siteSettings.support_whatsapp_number || '918004873819').replace(/[^0-9]/g, '') + '?text=' + encodeURIComponent('My Graspion payment went through but the order is not confirmed. Payment ID: ' + payId) + '" target="_blank" rel="noopener" style="display:block; margin-top:14px; background:#15803d; color:#fff; text-decoration:none; padding:13px; border-radius:12px; font-weight:800;">Send on WhatsApp</a></div>';
+return;
+}
 const heading = isStockIssue ? '😔 Out of Stock' : graspionT('orderFailed');
 const desc = isStockIssue ? 'Sorry, one or more items in your cart just sold out. Please update your cart quantities and try again.' : graspionT('orderFailedDesc');
 wrap.innerHTML = '<div class="success-box"><div class="tick">⚠️</div><h2>' + heading + '</h2><p>' + desc + '</p>' + (showDebug ? '<p style="font-size:10px; color:#dc2626; background:#fef2f2; padding:10px; border-radius:8px; margin-top:10px; word-break:break-all; text-align:left;">' + (window.lastOrderDebug || 'No debug info captured') + '</p>' : '') + '<button id="retryBtn">' + (isStockIssue ? 'Back to Cart' : graspionT('tryAgain')) + '</button></div>';
