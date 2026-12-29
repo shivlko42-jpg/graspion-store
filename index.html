@@ -1028,6 +1028,9 @@ let currentCustomer = null;
 let isSignupMode = false;
 const areaData = {}; // populated dynamically from real warehouse/geocode data — nothing pre-seeded
 let vendors = [];
+// Star ratings come only from real approved customer reviews: product id -> { sum, n }
+let productRatings = {};
+function productRatingPill(id) { const k = productRatings[id]; return k && k.n ? '<br><span class="rating-pill">★ ' + (k.sum / k.n).toFixed(1) + '</span>' : ''; }
 let productPool = [];
 let productVariantsMap = {}; // { productId: [variant, ...] }
 let productVariantAttrsMap = {}; // { variantId: [attr, ...] }
@@ -1279,7 +1282,7 @@ document.addEventListener('graspionLanguageChanged', function() {
 async function loadDataFromDatabase(){
 const badge = document.getElementById('dbStatusBadge');
 try {
-const [vendorRes, productRes, warehouseRes, categoryRes, bannerRes, settingsRes, pairingsRes, homeSectionsRes, bundlesRes, serviceAreasRes] = await Promise.all([
+const [vendorRes, productRes, warehouseRes, categoryRes, bannerRes, settingsRes, pairingsRes, homeSectionsRes, bundlesRes, serviceAreasRes, reviewRatingsRes] = await Promise.all([
 fetch(SUPABASE_URL + '/rest/v1/vendors_public?select=*', { headers: { 'apikey': SUPABASE_KEY, 'Authorization': 'Bearer ' + SUPABASE_KEY } }),
 fetch(SUPABASE_URL + '/rest/v1/products?select=*', { headers: { 'apikey': SUPABASE_KEY, 'Authorization': 'Bearer ' + SUPABASE_KEY } }),
 fetch(SUPABASE_URL + '/rest/v1/warehouses?select=*&status=eq.active', { headers: { 'apikey': SUPABASE_KEY, 'Authorization': 'Bearer ' + SUPABASE_KEY } }),
@@ -1289,8 +1292,14 @@ fetch(SUPABASE_URL + '/rest/v1/settings?select=key,value', { headers: { 'apikey'
 fetch(SUPABASE_URL + '/rest/v1/product_pairings?select=*&status=eq.active', { headers: { 'apikey': SUPABASE_KEY, 'Authorization': 'Bearer ' + SUPABASE_KEY } }),
 fetch(SUPABASE_URL + '/rest/v1/homepage_sections?select=*&is_enabled=eq.true&order=display_order.asc', { headers: { 'apikey': SUPABASE_KEY, 'Authorization': 'Bearer ' + SUPABASE_KEY } }),
 fetch(SUPABASE_URL + '/rest/v1/product_bundles?select=*,bundle_items(*)&status=eq.active', { headers: { 'apikey': SUPABASE_KEY, 'Authorization': 'Bearer ' + SUPABASE_KEY } }),
-fetch(SUPABASE_URL + '/rest/v1/vendor_service_areas?select=*', { headers: { 'apikey': SUPABASE_KEY, 'Authorization': 'Bearer ' + SUPABASE_KEY } })
+fetch(SUPABASE_URL + '/rest/v1/vendor_service_areas?select=*', { headers: { 'apikey': SUPABASE_KEY, 'Authorization': 'Bearer ' + SUPABASE_KEY } }),
+fetch(SUPABASE_URL + '/rest/v1/reviews?select=product_id,rating&status=eq.approved', { headers: { 'apikey': SUPABASE_KEY, 'Authorization': 'Bearer ' + SUPABASE_KEY } }).catch(function(){ return null; })
 ]);
+try {
+  const ratingRows = (reviewRatingsRes && reviewRatingsRes.ok) ? await reviewRatingsRes.json() : [];
+  productRatings = {};
+  ratingRows.forEach(function(x) { const k = productRatings[x.product_id] = productRatings[x.product_id] || { sum: 0, n: 0 }; k.sum += Number(x.rating) || 0; k.n++; });
+} catch (e) { productRatings = {}; }
 const vendorData = await vendorRes.json();
 const productData = await productRes.json();
 const now = new Date();
@@ -1325,7 +1334,7 @@ vendors = vendorData.filter(function(v){ return v.status !== 'blocked'; }).map(f
 productPool = visibleProducts.map(function(p){
 const offPct = p.old_price ? Math.round((1 - p.price/p.old_price) * 100) : 0;
 const firstFeature = p.features ? p.features.split('\n')[0].trim() : '';
-return { id: p.id, cancelPolicy: p.cancel_policy || 'until_shipped', preorderPriceTiers: Array.isArray(p.preorder_price_tiers) ? p.preorder_price_tiers : [], shipping_weight: p.shipping_weight || null, icon: p.icon, name: p.name, price: p.price, old: p.old_price || p.price, off: offPct + '% OFF', vendorId: p.vendor_id, pincode: p.pincode, localFast: p.local_fast === true, badge: (function() { if (!p.created_at) return null; const daysSince = (Date.now() - new Date(p.created_at).getTime()) / 86400000; return daysSince <= 14 ? '🆕 New' : null; })(), image: p.image_data || null, feature: firstFeature, returnable: p.is_returnable !== false, stock: Number(p.stock) || 0, categoryId: p.category_id || null, subcategoryId: p.subcategory_id || null, fulfillmentType: p.fulfillment_type || 'standard', codAllowed: p.cod_allowed !== false, additionalImages: Array.isArray(p.additional_images) ? p.additional_images : [], brand: p.brand || '', fullFeatures: p.features || '', imageAlt: p.image_alt_text || p.name, shortDescription: p.short_description || '', longDescription: p.long_description || '', warrantyAvailable: !!p.warranty_available, warrantyPeriod: p.warranty_period || '', warrantyType: p.warranty_type || '', careInstructions: p.care_instructions || '', safetyInfo: p.safety_info || '', installationInfo: p.installation_info || '', whatsIncluded: p.whats_included || '', isSponsored: !!p.is_sponsored, adBid: Number(p.ad_bid) || 0, createdAt: p.created_at || null, isPreorder: !!p.is_preorder, acceptBulkQuotes: p.accept_bulk_quotes === true, preorderAdvancePercent: p.preorder_advance_percent != null ? Number(p.preorder_advance_percent) : 20, preorderUnit: p.preorder_unit || 'pieces', preorderMinQty: Number(p.preorder_min_qty) || 1, preorderLeadTimeDays: p.preorder_lead_time_days || null, preorderBookingDeadline: p.preorder_booking_deadline, preorderDeliveryStart: p.preorder_delivery_start || null, sampleAvailable: !!p.sample_available, samplePrice: Number(p.sample_price) || 0, gstPercent: Number(p.gst_percent) || 18 };
+return { id: p.id, cancelPolicy: p.cancel_policy || 'until_shipped', preorderPriceTiers: Array.isArray(p.preorder_price_tiers) ? p.preorder_price_tiers : [], shipping_weight: p.shipping_weight || null, icon: p.icon, name: p.name, price: p.price, old: p.old_price || p.price, off: offPct + '% OFF', vendorId: p.vendor_id, pincode: p.pincode, localFast: p.local_fast === true, badge: (function() { if (!p.created_at) return null; const daysSince = (Date.now() - new Date(p.created_at).getTime()) / 86400000; return daysSince <= 14 ? '🆕 New' : null; })(), image: p.image_data || null, feature: firstFeature, returnable: p.is_returnable !== false, stock: Number(p.stock) || 0, categoryId: p.category_id || null, subcategoryId: p.subcategory_id || null, fulfillmentType: p.fulfillment_type || 'standard', codAllowed: p.cod_allowed !== false, additionalImages: Array.isArray(p.additional_images) ? p.additional_images : [], brand: p.brand || '', model_number: p.model_number || '', productDetail: Array.isArray(p.product_detail) ? p.product_detail : [], fullFeatures: p.features || '', imageAlt: p.image_alt_text || p.name, shortDescription: p.short_description || '', longDescription: p.long_description || '', warrantyAvailable: !!p.warranty_available, warrantyPeriod: p.warranty_period || '', warrantyType: p.warranty_type || '', careInstructions: p.care_instructions || '', safetyInfo: p.safety_info || '', installationInfo: p.installation_info || '', whatsIncluded: p.whats_included || '', isSponsored: !!p.is_sponsored, adBid: Number(p.ad_bid) || 0, createdAt: p.created_at || null, isPreorder: !!p.is_preorder, acceptBulkQuotes: p.accept_bulk_quotes === true, preorderAdvancePercent: p.preorder_advance_percent != null ? Number(p.preorder_advance_percent) : 20, preorderUnit: p.preorder_unit || 'pieces', preorderMinQty: Number(p.preorder_min_qty) || 1, preorderLeadTimeDays: p.preorder_lead_time_days || null, preorderBookingDeadline: p.preorder_booking_deadline, preorderDeliveryStart: p.preorder_delivery_start || null, sampleAvailable: !!p.sample_available, samplePrice: Number(p.sample_price) || 0, gstPercent: Number(p.gst_percent) || 18 };
 });
 renderQuickCategories();
 renderPinSuggestions();
@@ -1784,7 +1793,7 @@ const heartBtn = '<button data-wishlisttoggle="' + p.id + '" style="position:abs
 return '<div class="card" data-viewid="' + p.id + '">' + (p.badge ? '<div class="badge new">' + p.badge + '</div>' : '') + (p.isSponsored ? '<div class="badge sponsored">Sponsored</div>' : '') +
 '<div class="img-wrap" style="position:relative;">' + (allPhotos.length > 0 ? '<img data-mainimg="' + p.id + '" src="' + allPhotos[0] + '" alt="' + (p.imageAlt || p.name).replace(/"/g,'&quot;') + '" loading="lazy" decoding="async">' : p.icon) + heartBtn + '</div>' + thumbStripHtml + '<div class="card-body"><h3>' + p.name + '</h3>' +
 '<div class="price-row"><span class="price-new">₹' + p.price.toLocaleString('en-IN') + '</span><span class="price-old">₹' + p.old.toLocaleString('en-IN') + '</span></div>' +
-'<span class="off">' + p.off + '</span><br><span class="rating-pill">★ ' + (vendor ? vendor.rating : '4.0') + '</span>' + ((p.fulfillmentType === 'instant' && vendor && getVendorSupplyType(vendor).type === 'dark_store') ? '<div class="free-del">⏱ ' + vendor.eta + ' ' + graspionT('delivery') + '</div>' : '') +
+'<span class="off">' + p.off + '</span>' + productRatingPill(p.id) + ((p.fulfillmentType === 'instant' && vendor && getVendorSupplyType(vendor).type === 'dark_store') ? '<div class="free-del">⏱ ' + vendor.eta + ' ' + graspionT('delivery') + '</div>' : '') +
 
 (isStoreClosed ? '<div style="text-align:center; margin-top:10px; background:#f3f4f6; color:#6b7280; font-size:11px; font-weight:800; padding:9px; border-radius:10px;">🚫 Store Currently Closed</div>' :
 (p.isPreorder ? (isBookingClosed(p) ? '<div style="text-align:center; margin-top:10px; background:#f3f4f6; color:#6b7280; font-size:11px; font-weight:800; padding:9px; border-radius:10px;">⏰ Booking Closed</div>' : '<div style="text-align:center; margin-top:10px; background:linear-gradient(90deg,#7c3aed,#ec4899); color:#fff; font-size:11px; font-weight:800; padding:9px; border-radius:10px;">📦 Book Now</div>') :
@@ -1990,9 +1999,8 @@ else if (selectedSortOption === 'price_high_low') filtered = filtered.slice().so
 else if (selectedSortOption === 'newest') filtered = filtered.slice().sort(function(a,b){ return new Date(b.createdAt || 0) - new Date(a.createdAt || 0); });
 else if (selectedSortOption === 'brand_az') filtered = filtered.slice().sort(function(a,b){ return (a.brand || 'zzz').localeCompare(b.brand || 'zzz'); });
 else if (selectedSortOption === 'rating') filtered = filtered.slice().sort(function(a,b){
-const va = vendors.find(function(v){ return v.id === a.vendorId; });
-const vb = vendors.find(function(v){ return v.id === b.vendorId; });
-return (Number(vb && vb.rating) || 0) - (Number(va && va.rating) || 0);
+const ra = productRatings[a.id], rb = productRatings[b.id];
+return (rb ? rb.sum / rb.n : 0) - (ra ? ra.sum / ra.n : 0);
 });
 const dealGrid = document.getElementById('dealGrid');
 if(filtered.length === 0){ dealGrid.innerHTML = '<div class="no-vendor" style="grid-column:1/-1;">' + graspionT('noVendorArea') + '</div>'; return; }
@@ -5098,7 +5106,10 @@ variantSelectorHtml +
   if (p.shipping_weight) specRows.push(['Weight', p.shipping_weight]);
   if (p.hsn_code) specRows.push(['HSN Code', p.hsn_code]);
   if (p.gtin) specRows.push(['GTIN/Barcode', p.gtin]);
-  const specHtml = specRows.length > 0 ? '<table style="width:100%; font-size:11.5px; color:#4b5563; border-collapse:collapse;">' + specRows.map(function(r) { return '<tr><td style="padding:4px 0; color:#9ca3af; width:40%;">' + r[0] + '</td><td style="padding:4px 0; font-weight:600;">' + r[1] + '</td></tr>'; }).join('') + '</table>' : '';
+  // Extra rows saved per product (products.product_detail): [{attribute_name, attribute_value}]
+  const specSafe = function(t) { return String(t).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;'); };
+  (p.productDetail || []).forEach(function(d) { if (d && d.attribute_name && d.attribute_value) specRows.push([specSafe(d.attribute_name), specSafe(d.attribute_value)]); });
+  const specHtml = specRows.length > 0 ? '<table style="width:100%; font-size:11.5px; color:#4b5563; border-collapse:collapse;">' + specRows.map(function(r) { return '<tr><td style="padding:6px 8px 6px 0; color:#6b7280; width:40%; text-align:left; vertical-align:top; border-bottom:1px solid #f3f1f8;">' + r[0] + '</td><td style="padding:6px 0; font-weight:600; text-align:left; vertical-align:top; border-bottom:1px solid #f3f1f8;">' + r[1] + '</td></tr>'; }).join('') + '</table>' : '';
 
   const addlParts = [];
   // Always-available facts (computed, not dependent on the vendor filling
@@ -5167,8 +5178,9 @@ const bottomBarHtml = p.isPreorder ?
 })()
 :
 '<div style="display:flex; align-items:center; gap:14px;"><span style="font-size:11.5px; font-weight:700; color:#6b7280;">Quantity</span><div style="display:flex; align-items:center; gap:10px; background:#f3f1f8; border-radius:10px; padding:6px 10px;"><button type="button" id="pdQtyDec" style="background:#fff; border:none; width:26px; height:26px; border-radius:6px; font-size:16px; font-weight:700; cursor:pointer;">−</button><span id="pdQtyVal" style="font-size:14px; font-weight:800; min-width:20px; text-align:center;">1</span><button type="button" id="pdQtyInc" style="background:#fff; border:none; width:26px; height:26px; border-radius:6px; font-size:16px; font-weight:700; cursor:pointer;">+</button></div></div>' +
+((variants.length === 0 && Number(p.stock) <= 0) ? '<div style="display:flex; gap:8px; margin-top:10px;"><button type="button" disabled style="flex:1; background:#fee2e2; color:#dc2626; border:none; padding:13px; border-radius:12px; font-weight:800; font-size:14px;">Out of Stock</button>' :
 '<div style="display:flex; gap:8px; margin-top:10px;"><button data-detailadd="' + p.id + '" style="flex:1; background:#fff; color:#7c3aed; border:2px solid #7c3aed; padding:13px; border-radius:12px; font-weight:800; cursor:pointer;">🛒 Add to Cart</button>' +
-'<button data-buynow="' + p.id + '" style="flex:1; background:linear-gradient(90deg,#7c3aed,#ec4899); color:#fff; border:none; padding:13px; border-radius:12px; font-weight:800; cursor:pointer;">⚡ Buy Now</button>' +
+'<button data-buynow="' + p.id + '" style="flex:1; background:linear-gradient(90deg,#7c3aed,#ec4899); color:#fff; border:none; padding:13px; border-radius:12px; font-weight:800; cursor:pointer;">⚡ Buy Now</button>') +
 '</div>' +
 ((p.acceptBulkQuotes && !p.isPreorder) ? '<div style="text-align:center; margin-top:8px; font-size:13px; color:#6b7280;">Buying in bulk? <button type="button" id="pdQuoteBtn" style="background:none; border:none; padding:0; color:#7c3aed; font-weight:800; text-decoration:underline; cursor:pointer; font-size:13px;">Request Bulk Quote →</button></div>' : '');
 
