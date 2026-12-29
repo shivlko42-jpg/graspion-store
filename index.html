@@ -132,6 +132,26 @@ gtag('config', 'G-DTK5XRHFL6');
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="manifest" href="manifest.json">
 <link rel="preconnect" href="https://fghhbmdgelnpirysbusl.supabase.co" crossorigin>
+<link rel="preconnect" href="https://wsrv.nl">
+<style>
+.sk-card{background:#fff;border-radius:16px;padding:10px;min-height:230px}
+.sk-pic,.sk-l{background:linear-gradient(90deg,#ece9f5 25%,#f7f5fc 50%,#ece9f5 75%);background-size:200% 100%;animation:skMove 1.2s linear infinite;border-radius:10px}
+.sk-pic{height:140px}.sk-l{height:14px;margin-top:12px}.sk-s{width:55%}
+@keyframes skMove{to{background-position:-200% 0}}
+@media (prefers-reduced-motion:reduce){.sk-pic,.sk-l{animation:none}}
+</style>
+<script>
+// Small, fast copies of big photos (free image service wsrv.nl). If it ever fails, the original photo is used.
+function smallPhoto(src, w) {
+  if (!/^https:\/\/(www\.prodotgroup\.com|mediaserver\.goepson\.com|fghhbmdgelnpirysbusl\.supabase\.co\/storage)\//.test(src || '')) return src;
+  return 'https://wsrv.nl/?url=' + encodeURIComponent(src) + '&w=' + w + '&we&output=webp&q=80';
+}
+document.addEventListener('error', function(e) {
+  const el = e.target;
+  if (!el || el.tagName !== 'IMG' || el.src.indexOf('https://wsrv.nl/?url=') !== 0) return;
+  el.src = new URL(el.src).searchParams.get('url');
+}, true);
+</script>
 <link rel="dns-prefetch" href="https://fghhbmdgelnpirysbusl.supabase.co">
 <link rel="icon" href="icon-customer.png" type="image/png">
 <link rel="apple-touch-icon" href="icon-customer.png">
@@ -561,11 +581,11 @@ instead of staying stuck at mobile's 2 columns. */
 @keyframes splashSpin { to { transform:rotate(360deg); } }
 </style>
 <script>
-window.addEventListener('load', function() {
+document.addEventListener('DOMContentLoaded', function() {
   setTimeout(function() {
     const s = document.getElementById('splashScreen');
-    if (s) { s.style.opacity = '0'; setTimeout(function(){ s.remove(); }, 400); }
-  }, 400);
+    if (s) { s.style.opacity = '0'; s.style.pointerEvents = 'none'; setTimeout(function(){ s.remove(); }, 250); }
+  }, 150);
 });
 </script>
 
@@ -646,6 +666,8 @@ window.addEventListener('load', function() {
 <div class="trust-item">🧾 Bill with every order</div>
 </div>
 
+<div id="tfHome" style="display:none;"><button type="button" id="tfHomeBtn"><span style="font-size:28px;" aria-hidden="true">🖨️</span><span><b>Find toner for your printer</b><small>Type the printer model, see the right toner</small></span><i>Find</i></button></div>
+
 <div class="db-status">
 <span class="db-status-badge loading" id="dbStatusBadge" style="display:none;">⏳ Connecting...</span>
 </div>
@@ -711,7 +733,7 @@ window.addEventListener('load', function() {
 </div>
 </div>
 <div id="storeHeaderBanner" style="display:none; max-width:1200px; margin:0 auto 14px; padding:0 20px; scroll-margin-top:140px;"></div>
-<div class="grid" id="dealGrid" style="min-height:280px;"></div>
+<div class="grid" id="dealGrid" style="min-height:280px;"><div class="sk-card" aria-hidden="true"><div class="sk-pic"></div><div class="sk-l"></div><div class="sk-l sk-s"></div></div><div class="sk-card" aria-hidden="true"><div class="sk-pic"></div><div class="sk-l"></div><div class="sk-l sk-s"></div></div><div class="sk-card" aria-hidden="true"><div class="sk-pic"></div><div class="sk-l"></div><div class="sk-l sk-s"></div></div><div class="sk-card" aria-hidden="true"><div class="sk-pic"></div><div class="sk-l"></div><div class="sk-l sk-s"></div></div><div class="sk-card" aria-hidden="true"><div class="sk-pic"></div><div class="sk-l"></div><div class="sk-l sk-s"></div></div><div class="sk-card" aria-hidden="true"><div class="sk-pic"></div><div class="sk-l"></div><div class="sk-l sk-s"></div></div></div>
 <div style="max-width:1200px; margin:14px auto 0; padding:0 20px;" id="dealSeeMoreWrap"></div>
 </div>
 </div>
@@ -1344,6 +1366,7 @@ const firstFeature = p.features ? p.features.split('\n')[0].trim() : '';
 return { id: p.id, cancelPolicy: p.cancel_policy || 'until_shipped', preorderPriceTiers: Array.isArray(p.preorder_price_tiers) ? p.preorder_price_tiers : [], shipping_weight: p.shipping_weight || null, icon: p.icon, name: p.name, price: p.price, old: p.old_price || p.price, off: offPct + '% OFF', vendorId: p.vendor_id, pincode: p.pincode, localFast: p.local_fast === true, badge: (function() { if (!p.created_at) return null; const daysSince = (Date.now() - new Date(p.created_at).getTime()) / 86400000; return daysSince <= 14 ? '🆕 New' : null; })(), image: p.image_data || null, feature: firstFeature, returnable: p.is_returnable !== false, stock: Number(p.stock) || 0, categoryId: p.category_id || null, subcategoryId: p.subcategory_id || null, fulfillmentType: p.fulfillment_type || 'standard', codAllowed: p.cod_allowed !== false, additionalImages: Array.isArray(p.additional_images) ? p.additional_images : [], brand: p.brand || '', model_number: p.model_number || '', productDetail: Array.isArray(p.product_detail) ? p.product_detail : [], fullFeatures: p.features || '', imageAlt: p.image_alt_text || p.name, shortDescription: p.short_description || '', longDescription: p.long_description || '', warrantyAvailable: !!p.warranty_available, warrantyPeriod: p.warranty_period || '', warrantyType: p.warranty_type || '', careInstructions: p.care_instructions || '', safetyInfo: p.safety_info || '', installationInfo: p.installation_info || '', whatsIncluded: p.whats_included || '', isSponsored: !!p.is_sponsored, adBid: Number(p.ad_bid) || 0, createdAt: p.created_at || null, isPreorder: !!p.is_preorder, acceptBulkQuotes: p.accept_bulk_quotes === true, preorderAdvancePercent: p.preorder_advance_percent != null ? Number(p.preorder_advance_percent) : 20, preorderUnit: p.preorder_unit || 'pieces', preorderMinQty: Number(p.preorder_min_qty) || 1, preorderLeadTimeDays: p.preorder_lead_time_days || null, preorderBookingDeadline: p.preorder_booking_deadline, preorderDeliveryStart: p.preorder_delivery_start || null, sampleAvailable: !!p.sample_available, samplePrice: Number(p.sample_price) || 0, gstPercent: Number(p.gst_percent) || 18 };
 });
 productPool.sort(function(a,b){ return (a.image ? 0 : 1) - (b.image ? 0 : 1); }); // products without a photo go last
+if (window.tonerFinderRefresh) tonerFinderRefresh();
 renderQuickCategories();
 renderPinSuggestions();
 loadProductVariants();
@@ -1674,9 +1697,11 @@ function updateCategoryNameMap() {
 function renderSearchSuggestions(query) {
   const box = document.getElementById('searchSuggestions');
   if (!query || query.trim().length < 2) { box.classList.remove('open'); box.innerHTML = ''; return; }
+  let printerHits = null; // a printer model typed here suggests its toner
+  const byPrinter = function(arr) { if (!printerHits) printerHits = window.tonerFinderExact && !arr.some(function(p) { return p.name.toLowerCase().indexOf(query.trim().toLowerCase()) !== -1; }) ? tonerFinderExact(query) : []; return printerHits; };
   const scored = productPool
     .filter(function(p) { return productMatchesPincode(p, selectedPin); })
-    .map(function(p) { return { p: p, score: scoreProductMatch(p, query) }; })
+    .map(function(p, i, arr) { const at = byPrinter(arr).indexOf(p); return { p: p, score: byPrinter(arr).length ? (at === -1 ? 0 : 1000 - at) : scoreProductMatch(p, query) }; })
     .filter(function(x) { return x.score > 0; })
     .sort(function(a, b) { return b.score - a.score; })
     .slice(0, 6);
@@ -1686,7 +1711,7 @@ function renderSearchSuggestions(query) {
     const p = x.p;
     const idx = p.name.toLowerCase().indexOf(q);
     const highlighted = idx !== -1 ? p.name.slice(0, idx) + '<mark>' + p.name.slice(idx, idx + q.length) + '</mark>' + p.name.slice(idx + q.length) : p.name;
-    const iconHtml = p.image ? '<img loading="lazy" decoding="async" src="' + p.image + '" style="width:100%;height:100%;object-fit:cover;">' : p.icon;
+    const iconHtml = p.image ? '<img loading="lazy" decoding="async" src="' + smallPhoto(p.image, 250) + '" style="width:100%;height:100%;object-fit:cover;">' : p.icon;
     return '<div class="sugg-item" data-suggid="' + p.id + '"><div class="sugg-icon">' + iconHtml + '</div><div class="sugg-text"><div class="sugg-name">' + highlighted + '</div><div class="sugg-meta">' + (p.brand || '') + '</div></div><div class="sugg-price">₹' + p.price + '</div></div>';
   }).join('');
   box.classList.add('open');
@@ -1794,12 +1819,12 @@ const dvQty = dv ? (cart[dvKey] || 0) : 0;
 const dvLabel = dv ? (productVariantAttrsMap[dv.id] || []).map(function(a){ return a.attribute_value; }).join(' / ') : '';
 const deliveryBadge = p.fulfillmentType === 'instant' ? '⚡ ' + graspionT('instantTag') : '📦 ' + graspionT('standardTag');
 const allPhotos = [p.image].concat(p.additionalImages || []).filter(Boolean);
-const thumbStripHtml = allPhotos.length > 1 ? '<div class="thumb-strip">' + allPhotos.map(function(src, idx){ return '<img class="thumb-img' + (idx===0?' active':'') + '" src="' + src + '" data-thumbswap="' + p.id + '" data-src="' + src + '" loading="lazy" decoding="async">'; }).join('') + '</div>' : '';
+const thumbStripHtml = allPhotos.length > 1 ? '<div class="thumb-strip">' + allPhotos.map(function(src, idx){ return '<img class="thumb-img' + (idx===0?' active':'') + '" src="' + smallPhoto(src, 100) + '" data-thumbswap="' + p.id + '" data-src="' + smallPhoto(src, 500) + '" loading="lazy" decoding="async">'; }).join('') + '</div>' : '';
 const isStoreClosed = !!(vendor && vendor.is_open === false);
 const isWishlisted = wishlistIds.has(p.id);
 const heartBtn = '<button data-wishlisttoggle="' + p.id + '" style="position:absolute; bottom:6px; right:6px; z-index:2; background:rgba(255,255,255,0.92); border:none; width:26px; height:26px; border-radius:50%; font-size:13px; cursor:pointer; display:flex; align-items:center; justify-content:center; color:' + (isWishlisted ? '#ec4899' : '#9ca3af') + ';">' + (isWishlisted ? '♥' : '♡') + '</button>';
 return '<div class="card" data-viewid="' + p.id + '">' + (p.badge ? '<div class="badge new">' + p.badge + '</div>' : '') + (p.isSponsored ? '<div class="badge sponsored">Sponsored</div>' : '') +
-'<div class="img-wrap" style="position:relative;">' + (allPhotos.length > 0 ? '<img data-mainimg="' + p.id + '" src="' + allPhotos[0] + '" alt="' + (p.imageAlt || p.name).replace(/"/g,'&quot;') + '" loading="lazy" decoding="async">' : p.icon) + heartBtn + '</div>' + thumbStripHtml + '<div class="card-body"><div class="card-top"><h3>' + p.name + '</h3>' +
+'<div class="img-wrap" style="position:relative;">' + (allPhotos.length > 0 ? '<img data-mainimg="' + p.id + '" src="' + smallPhoto(allPhotos[0], 500) + '" alt="' + (p.imageAlt || p.name).replace(/"/g,'&quot;') + '" loading="lazy" decoding="async">' : p.icon) + heartBtn + '</div>' + thumbStripHtml + '<div class="card-body"><div class="card-top"><h3>' + p.name + '</h3>' +
 '<div class="price-row"><span class="price-new">₹' + p.price.toLocaleString('en-IN') + '</span>' + (Number(p.old) > Number(p.price) ? '<span class="price-old">₹' + p.old.toLocaleString('en-IN') + '</span>' : '') + '</div>' +
 (Number(p.old) > Number(p.price) ? '<span class="off">' + p.off + '</span>' : '') + productRatingPill(p.id) + ((p.fulfillmentType === 'instant' && vendor && getVendorSupplyType(vendor).type === 'dark_store') ? '<div class="free-del">⏱ ' + vendor.eta + ' ' + graspionT('delivery') + '</div>' : '') +
 
@@ -1828,14 +1853,14 @@ const items = recentIds.map(function(id) { return productPool.find(function(p) {
 if (items.length === 0) { strip.style.display = 'none'; return; }
 strip.style.display = 'block';
 row.innerHTML = items.map(function(p) {
-return '<div data-viewid="' + p.id + '" style="flex:0 0 118px; cursor:pointer;"><div style="width:118px; height:118px; border-radius:12px; overflow:hidden; background:#f3f1f8; display:flex; align-items:center; justify-content:center; font-size:34px;">' + (p.image ? '<img loading="lazy" decoding="async" src="' + p.image + '" style="width:100%; height:100%; object-fit:cover;">' : p.icon) + '</div><div style="font-size:10.5px; margin-top:5px; line-height:1.35; height:28px; overflow:hidden; display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical;">' + p.name + '</div><div style="font-size:11px; font-weight:800; color:#7c3aed; margin-top:2px;">₹' + p.price + '</div></div>';
+return '<div data-viewid="' + p.id + '" style="flex:0 0 118px; cursor:pointer;"><div style="width:118px; height:118px; border-radius:12px; overflow:hidden; background:#f3f1f8; display:flex; align-items:center; justify-content:center; font-size:34px;">' + (p.image ? '<img loading="lazy" decoding="async" src="' + smallPhoto(p.image, 250) + '" style="width:100%; height:100%; object-fit:cover;">' : p.icon) + '</div><div style="font-size:10.5px; margin-top:5px; line-height:1.35; height:28px; overflow:hidden; display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical;">' + p.name + '</div><div style="font-size:11px; font-weight:800; color:#7c3aed; margin-top:2px;">₹' + p.price + '</div></div>';
 }).join('');
 row.querySelectorAll('[data-viewid]').forEach(function(card){ card.addEventListener('click', function(){ openProductDetail(card.getAttribute('data-viewid')); }); });
 }
 // Brand hero collage: real products from DIFFERENT shops/categories (multi-vendor look), visible in this area
 let bhKey = '', bhOrder = [], bhStep = 0, bhTimer = null;
 function bhTileHtml(p){
-  return '<div class="bh-tile" data-viewid="' + p.id + '"><img src="' + p.image + '" alt="' + (p.imageAlt || p.name).replace(/"/g, '&quot;') + '" loading="lazy"><div class="bh-tag">' + p.name.split(/ [–-] /)[0].trim().slice(0, 28) + '<span>₹' + Number(p.price).toLocaleString('en-IN') + '</span></div></div>';
+  return '<div class="bh-tile" data-viewid="' + p.id + '"><img src="' + smallPhoto(p.image, 600) + '" alt="' + (p.imageAlt || p.name).replace(/"/g, '&quot;') + '" loading="lazy"><div class="bh-tag">' + p.name.split(/ [–-] /)[0].trim().slice(0, 28) + '<span>₹' + Number(p.price).toLocaleString('en-IN') + '</span></div></div>';
 }
 function bhShow(){
   const box = document.getElementById('bhCollage'); if (!box || !bhOrder.length) return;
@@ -1986,7 +2011,10 @@ if(searchQuery) {
   if (smart.minPrice !== null) filtered = filtered.filter(function(p){ return Number(p.price) >= smart.minPrice; });
   if (smart.maxPrice !== null) filtered = filtered.filter(function(p){ return Number(p.price) <= smart.maxPrice; });
   const effectiveQuery = smart.keywords || searchQuery;
-  if (effectiveQuery) filtered = filtered.filter(function(p){ return scoreProductMatch(p, effectiveQuery) > 0; }).sort(function(a,b){ return scoreProductMatch(b, effectiveQuery) - scoreProductMatch(a, effectiveQuery); });
+  // "HP 1020" is a printer, not a product name: show the toner listed for it instead of look-alike names
+  const byPrinter = effectiveQuery && window.tonerFinderExact && !filtered.some(function(p){ return p.name.toLowerCase().indexOf(effectiveQuery.toLowerCase()) !== -1; }) ? tonerFinderExact(effectiveQuery).filter(function(p){ return filtered.indexOf(p) !== -1; }) : [];
+  if (byPrinter.length) filtered = byPrinter;
+  else if (effectiveQuery) filtered = filtered.filter(function(p){ return scoreProductMatch(p, effectiveQuery) > 0; }).sort(function(a,b){ return scoreProductMatch(b, effectiveQuery) - scoreProductMatch(a, effectiveQuery); });
 }
 // in a dark-store zone, instant items lead; standard (pan-India) items still show below, clearly labelled
 if (isInstantZone) {
@@ -2192,7 +2220,7 @@ if (bnBadge) { bnBadge.textContent = t.count; bnBadge.style.display = t.count > 
 if(items.length === 0){ body.innerHTML = '<div class="empty-cart">🛒<br><br>' + graspionT('emptyCart') + '</div>'; foot.style.display = 'none'; return; }
 body.innerHTML = items.map(function(i){
 const vendor = vendors.find(function(v){ return v.id === i.vendorId; });
-return '<div class="cart-item"><div class="ci-icon">' + (i.image ? '<img loading="lazy" decoding="async" src="' + i.image + '" style="width:100%; height:100%; object-fit:cover; border-radius:12px;">' : i.icon) + '</div><div class="ci-info"><div class="ci-name">' + i.name + '</div><div class="ci-vendor">' + (vendor ? vendorBadgeHtml(vendor, 14) + ' ' + vendor.name : '') + '</div><div class="ci-price">₹' + (i.price*i.qty).toLocaleString('en-IN') + '</div><div class="ci-qty"><button class="qty-btn" data-dec2="' + i.cartKey + '">−</button><span class="qty-val">' + i.qty + '</span><button class="qty-btn" data-inc2="' + i.cartKey + '">+</button></div></div></div>';
+return '<div class="cart-item"><div class="ci-icon">' + (i.image ? '<img loading="lazy" decoding="async" src="' + smallPhoto(i.image, 150) + '" style="width:100%; height:100%; object-fit:cover; border-radius:12px;">' : i.icon) + '</div><div class="ci-info"><div class="ci-name">' + i.name + '</div><div class="ci-vendor">' + (vendor ? vendorBadgeHtml(vendor, 14) + ' ' + vendor.name : '') + '</div><div class="ci-price">₹' + (i.price*i.qty).toLocaleString('en-IN') + '</div><div class="ci-qty"><button class="qty-btn" data-dec2="' + i.cartKey + '">−</button><span class="qty-val">' + i.qty + '</span><button class="qty-btn" data-inc2="' + i.cartKey + '">+</button></div></div></div>';
 }).join('') + renderPairingSuggestions(items);
 foot.style.display = 'block';
 document.getElementById('fItemTotal').textContent = '₹' + t.itemTotal.toLocaleString('en-IN');
@@ -3749,7 +3777,7 @@ if (items.length === 0) { list.innerHTML = ''; empty.style.display = 'block'; re
 empty.style.display = 'none';
 list.innerHTML = items.map(function(p) {
 return '<div style="display:flex; align-items:center; gap:10px; padding:10px 0; border-bottom:1px solid #f7f6fb;">' +
-'<div style="width:52px; height:52px; border-radius:10px; overflow:hidden; background:#f3f1f8; display:flex; align-items:center; justify-content:center; font-size:24px; flex:0 0 auto;">' + (p.image ? '<img loading="lazy" decoding="async" src="' + p.image + '" style="width:100%;height:100%;object-fit:cover;">' : p.icon) + '</div>' +
+'<div style="width:52px; height:52px; border-radius:10px; overflow:hidden; background:#f3f1f8; display:flex; align-items:center; justify-content:center; font-size:24px; flex:0 0 auto;">' + (p.image ? '<img loading="lazy" decoding="async" src="' + smallPhoto(p.image, 250) + '" style="width:100%;height:100%;object-fit:cover;">' : p.icon) + '</div>' +
 '<div style="flex:1; min-width:0;"><div style="font-size:12.5px; font-weight:700; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;">' + p.name + '</div><div style="font-size:13px; font-weight:900; color:#7c3aed;">₹' + p.price.toLocaleString('en-IN') + '</div></div>' +
 '<button data-wladd="' + p.id + '" style="background:#1e1b3a; color:#fff; border:none; padding:8px 12px; border-radius:8px; font-size:11px; font-weight:700; cursor:pointer; flex:0 0 auto;">Add to Cart</button>' +
 '<button data-wlremove="' + p.id + '" style="background:none; border:none; color:#dc2626; font-size:16px; cursor:pointer; flex:0 0 auto;">✕</button>' +
@@ -4237,7 +4265,7 @@ riderHtml +
 timelineHtml +
 returnHtml +
 ((o.status !== 'cancelled' && (o.payment_status === 'paid' || ['shipped','out_for_delivery','delivered'].indexOf(o.status) !== -1)) ? '<button data-downloadinvoice="' + o.id + '" style="margin-top:8px; width:100%; background:#f3f1f8; color:#4b5563; border:none; padding:8px; border-radius:8px; font-size:13px; font-weight:700; cursor:pointer;">🧾 Download Invoice</button>' : '') +
-(o.status === 'delivered' ? '<button data-buyagain="' + o.id + '" style="margin-top:8px; width:100%; background:#7c3aed; color:#fff; border:none; padding:9px; border-radius:8px; font-size:13px; font-weight:700; cursor:pointer;">🔁 Buy Again</button>' : '') +
+((o.status === 'delivered' || o.status === 'cancelled') ? '<button data-buyagain="' + o.id + '" style="margin-top:8px; width:100%; background:#7c3aed; color:#fff; border:none; padding:9px; border-radius:8px; font-size:13px; font-weight:700; cursor:pointer;">🔁 Buy Again</button>' : '') +
 
 '</div>';
 }));
@@ -4713,7 +4741,7 @@ function openPrebookingModal(productId, type) {
   const fieldInput = 'width:100%; box-sizing:border-box; border:1.5px solid #f0eef7; border-radius:10px; padding:10px 12px; font-size:12.5px; background:#faf9fd;';
   body.innerHTML =
     '<div style="display:flex; align-items:center; gap:10px; background:#faf9fd; border-radius:12px; padding:10px 12px; margin-bottom:16px;">' +
-      '<div style="width:38px; height:38px; border-radius:10px; overflow:hidden; flex-shrink:0; background:#fff; display:flex; align-items:center; justify-content:center; font-size:18px;">' + (p.image ? '<img loading="lazy" decoding="async" src="' + p.image + '" style="width:100%; height:100%; object-fit:cover;">' : '📦') + '</div>' +
+      '<div style="width:38px; height:38px; border-radius:10px; overflow:hidden; flex-shrink:0; background:#fff; display:flex; align-items:center; justify-content:center; font-size:18px;">' + (p.image ? '<img loading="lazy" decoding="async" src="' + smallPhoto(p.image, 250) + '" style="width:100%; height:100%; object-fit:cover;">' : '📦') + '</div>' +
       '<div style="flex:1; min-width:0;"><div style="font-size:12px; font-weight:700; color:#1e1b3a; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;">' + p.name + '</div>' +
       (type === 'sample' ? '<div style="font-size:11px; color:#7c3aed; font-weight:700; margin-top:2px;">' + (amount > 0 ? '₹' + amount + ' sample fee' : 'Free sample') + '</div>' : '<div id="pbUnitPrice" style="font-size:11px; color:#7c3aed; font-weight:700; margin-top:2px;">' + (chosenPack ? '₹' + chosenPack.price + ' / ' + chosenPack.label + ' pack' : '₹' + p.price + ' / ' + p.preorderUnit.replace(/s$/, '')) + '</div>') +
       '</div></div>' +
@@ -5049,7 +5077,7 @@ if (group.length === 0) return;
 const cardsHtml = group.map(function(r) {
 const rp = productPool.find(function(pp) { return pp.id === r.related_product_id; });
 if (!rp) return '';
-return '<div data-viewid="' + rp.id + '" style="flex:0 0 108px; cursor:pointer;"><div style="width:108px; height:108px; border-radius:10px; overflow:hidden; background:#f3f1f8; display:flex; align-items:center; justify-content:center; font-size:32px;">' + (rp.image ? '<img loading="lazy" decoding="async" src="' + rp.image + '" style="width:100%; height:100%; object-fit:cover;">' : rp.icon) + '</div><div style="font-size:10.5px; margin-top:5px; line-height:1.35; height:28px; overflow:hidden; display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical;">' + rp.name + '</div><div style="font-size:11px; font-weight:800; color:#7c3aed; margin-top:2px;">₹' + rp.price + '</div></div>';
+return '<div data-viewid="' + rp.id + '" style="flex:0 0 108px; cursor:pointer;"><div style="width:108px; height:108px; border-radius:10px; overflow:hidden; background:#f3f1f8; display:flex; align-items:center; justify-content:center; font-size:32px;">' + (rp.image ? '<img loading="lazy" decoding="async" src="' + smallPhoto(rp.image, 250) + '" style="width:100%; height:100%; object-fit:cover;">' : rp.icon) + '</div><div style="font-size:10.5px; margin-top:5px; line-height:1.35; height:28px; overflow:hidden; display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical;">' + rp.name + '</div><div style="font-size:11px; font-weight:800; color:#7c3aed; margin-top:2px;">₹' + rp.price + '</div></div>';
 }).join('');
 relatedHtml += '<div style="margin-top:16px;"><div style="font-size:12.5px; font-weight:700; margin-bottom:8px;">' + relTypeLabels[type] + '</div><div style="display:flex; gap:10px; overflow-x:auto; padding-bottom:4px;">' + cardsHtml + '</div></div>';
 });
@@ -5060,7 +5088,7 @@ if (relatedHtml === '') {
 const sameCategoryProducts = productPool.filter(function(pp) { return pp.id !== p.id && (pp.categoryId === p.categoryId || pp.subcategoryId === p.subcategoryId) && pp.categoryId; }).slice(0, 8);
 if (sameCategoryProducts.length > 0) {
 const cardsHtml = sameCategoryProducts.map(function(rp) {
-return '<div data-viewid="' + rp.id + '" style="flex:0 0 108px; cursor:pointer;"><div style="width:108px; height:108px; border-radius:10px; overflow:hidden; background:#f3f1f8; display:flex; align-items:center; justify-content:center; font-size:32px;">' + (rp.image ? '<img loading="lazy" decoding="async" src="' + rp.image + '" style="width:100%; height:100%; object-fit:cover;">' : rp.icon) + '</div><div style="font-size:10.5px; margin-top:5px; line-height:1.35; height:28px; overflow:hidden; display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical;">' + rp.name + '</div><div style="font-size:11px; font-weight:800; color:#7c3aed; margin-top:2px;">₹' + rp.price + '</div></div>';
+return '<div data-viewid="' + rp.id + '" style="flex:0 0 108px; cursor:pointer;"><div style="width:108px; height:108px; border-radius:10px; overflow:hidden; background:#f3f1f8; display:flex; align-items:center; justify-content:center; font-size:32px;">' + (rp.image ? '<img loading="lazy" decoding="async" src="' + smallPhoto(rp.image, 250) + '" style="width:100%; height:100%; object-fit:cover;">' : rp.icon) + '</div><div style="font-size:10.5px; margin-top:5px; line-height:1.35; height:28px; overflow:hidden; display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical;">' + rp.name + '</div><div style="font-size:11px; font-weight:800; color:#7c3aed; margin-top:2px;">₹' + rp.price + '</div></div>';
 }).join('');
 relatedHtml = '<div style="margin-top:16px;"><div style="font-size:12.5px; font-weight:700; margin-bottom:8px;">🔎 More from this category</div><div style="display:flex; gap:10px; overflow-x:auto; padding-bottom:4px;">' + cardsHtml + '</div></div>';
 }
@@ -5068,8 +5096,8 @@ relatedHtml = '<div style="margin-top:16px;"><div style="font-size:12.5px; font-
 
 const avgRating = reviews.length > 0 ? (reviews.reduce(function(s,r){ return s + Number(r.rating || 0); }, 0) / reviews.length).toFixed(1) : null;
 const allPhotos = [p.image].concat(p.additionalImages || []).filter(Boolean);
-const mainImgHtml = allPhotos.length > 0 ? '<img loading="lazy" decoding="async" src="' + allPhotos[0] + '" id="pdMainImg" style="width:100%; height:300px; object-fit:cover; border-radius:14px;">' : '<div style="width:100%; height:170px; background:#f3f1f8; border-radius:14px; display:flex; align-items:center; justify-content:center; font-size:96px;">' + p.icon + '</div>';
-const thumbsHtml = allPhotos.length > 1 ? '<div style="display:flex; gap:7px; margin-top:8px;">' + allPhotos.map(function(src){ return '<img loading="lazy" decoding="async" src="' + src + '" data-pdthumb="' + src + '" style="width:54px; height:54px; object-fit:cover; border-radius:9px; cursor:pointer; opacity:0.7; border:2px solid transparent;">'; }).join('') + '</div>' : '';
+const mainImgHtml = allPhotos.length > 0 ? '<img decoding="async" src="' + smallPhoto(allPhotos[0], 900) + '" id="pdMainImg" style="width:100%; height:300px; object-fit:cover; border-radius:14px;">' : '<div style="width:100%; height:170px; background:#f3f1f8; border-radius:14px; display:flex; align-items:center; justify-content:center; font-size:96px;">' + p.icon + '</div>';
+const thumbsHtml = allPhotos.length > 1 ? '<div style="display:flex; gap:7px; margin-top:8px;">' + allPhotos.map(function(src){ return '<img loading="lazy" decoding="async" src="' + smallPhoto(src, 120) + '" data-pdthumb="' + smallPhoto(src, 900) + '" style="width:54px; height:54px; object-fit:cover; border-radius:9px; cursor:pointer; opacity:0.7; border:2px solid transparent;">'; }).join('') + '</div>' : '';
 
 const variants = p.isPreorder ? [] : (productVariantsMap[productId] || []).filter(function(v) { return (productVariantAttrsMap[v.id] || []).length > 0; });
 let variantSelectorHtml = '';
@@ -5862,5 +5890,188 @@ document.getElementById('footerTrackOrder').addEventListener('click', function(e
 document.getElementById('accTrackOrderLink').addEventListener('click', function() { openTrackOrderModal(); });
 if (/[?&#]track(=|&|$)/.test(location.search + location.hash)) setTimeout(openTrackOrderModal, 600);
 </script>
+<!-- ===== Toner Finder: printer model or cartridge number -> right toner. Reads the live products (features "Works in place of …" / "For …"), so new toners appear by themselves. ===== -->
+<style>
+#tonerFinder{position:fixed;inset:0;z-index:150;background:#f6f5fb;color:#1e1b3a;overflow-y:auto;-webkit-overflow-scrolling:touch}
+#tonerFinder[hidden]{display:none}
+.tf-top{position:sticky;top:0;z-index:2;background:#fff;border-bottom:1px solid #e7e3f3;padding:10px 14px}
+.tf-in{max-width:620px;margin:0 auto}
+.tf-head{display:flex;align-items:center;gap:10px;margin-bottom:10px}
+.tf-back{width:42px;height:42px;border:0;border-radius:11px;background:#f3f1f8;color:#1e1b3a;font-size:19px;cursor:pointer}
+.tf-head b{font-size:18px;font-weight:800}
+.tf-box{position:relative}
+#tfQ{width:100%;box-sizing:border-box;font:600 16px/1.2 inherit;font-family:inherit;padding:14px 46px 14px 14px;border:2px solid #5b21b6;border-radius:12px;background:#fff;color:#1e1b3a}
+#tfQ::placeholder{color:#6b7280;font-weight:500}#tfQ:focus{outline:3px solid #ddd6fe}
+#tfClr{position:absolute;right:4px;top:4px;width:42px;height:42px;border:0;background:none;font-size:17px;color:#4b5563;cursor:pointer}
+.tf-body{max-width:620px;margin:0 auto;padding:4px 14px 120px}
+.tf-lab{font-size:13px;font-weight:700;color:#4b5563;margin:16px 0 8px}
+.tf-chips{display:flex;flex-wrap:wrap;gap:8px}
+.tf-chip{border:1.5px solid #d6d0ea;background:#fff;color:#1e1b3a;border-radius:10px;padding:10px 13px;font:600 14px inherit;font-family:inherit;cursor:pointer;min-height:44px}
+.tf-chip.on{background:#5b21b6;border-color:#5b21b6;color:#fff}
+.tf-grp{margin:20px 0 6px;font-size:16px;font-weight:800}.tf-note{font-size:13.5px;color:#4b5563;margin:0 0 10px;line-height:1.45}
+.tf-card{background:#fff;border:1px solid #e7e3f3;border-radius:14px;padding:12px;margin-bottom:10px}
+.tf-row{display:flex;gap:12px;cursor:pointer}
+.tf-pic{flex:0 0 84px;width:84px;height:84px;border-radius:10px;background:#f3f1f8;display:flex;align-items:center;justify-content:center;font-size:32px;overflow:hidden}
+.tf-pic img{width:100%;height:100%;object-fit:contain;background:#fff}
+.tf-fit{display:inline-block;font-size:12px;font-weight:800;border-radius:7px;padding:3px 8px;background:#dcfce7;color:#14532d}.tf-may{background:#fef3c7;color:#78350f}
+.tf-t{font-size:15.5px;font-weight:800;line-height:1.3;margin-top:5px}.tf-s{font-size:13px;color:#4b5563;line-height:1.45;margin-top:2px}
+.tf-foot{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-top:10px}
+.tf-pr{font-size:19px;font-weight:800;font-variant-numeric:tabular-nums}.tf-pr s{font-size:13px;font-weight:500;color:#6b7280;margin-left:6px}
+.tf-add{border:2px solid #5b21b6;background:#fff;color:#5b21b6;border-radius:10px;padding:10px 14px;min-height:44px;font:700 14px inherit;font-family:inherit;cursor:pointer;white-space:nowrap}
+.tf-add.in{background:#5b21b6;color:#fff}.tf-add:disabled{border-color:#6b7280;color:#6b7280;cursor:default}
+.tf-none{background:#fff;border:1px solid #e7e3f3;border-radius:14px;padding:18px;margin-top:18px}
+.tf-wa{display:block;text-align:center;background:#15803d;color:#fff;text-decoration:none;font-weight:800;border-radius:12px;padding:13px;margin-top:14px}
+#tfHome{max-width:1200px;margin:14px auto 4px;padding:0 16px;box-sizing:border-box}
+#tfHome button{width:100%;display:flex;align-items:center;gap:12px;text-align:left;background:#fff;border:1.5px solid #d6d0ea;border-radius:16px;padding:13px 14px;cursor:pointer;font-family:inherit;color:#1e1b3a}
+#tfHome b{display:block;font-size:16px;font-weight:800}#tfHome small{display:block;font-size:13px;color:#4b5563;margin-top:2px}
+#tfHome i{font-style:normal;margin-left:auto;background:#5b21b6;color:#fff;border-radius:10px;padding:10px 14px;font-size:14px;font-weight:700}
+</style>
+<div id="tonerFinder" role="dialog" aria-label="Toner Finder" hidden>
+<div class="tf-top"><div class="tf-in"><div class="tf-head"><button class="tf-back" id="tfBack" aria-label="Back">←</button><b>Find toner for your printer</b></div>
+<div class="tf-box"><input id="tfQ" type="text" autocomplete="off" enterkeyhint="search" aria-label="Printer model or old cartridge number" placeholder="Printer model or old cartridge number"><button id="tfClr" aria-label="Clear">✕</button></div></div></div>
+<div class="tf-body"><div id="tfPop"><div class="tf-lab">Popular printers</div><div class="tf-chips" id="tfPopC"></div></div>
+<div class="tf-lab">Printer brand</div><div class="tf-chips" id="tfBr"></div><div id="tfOut" aria-live="polite"></div></div>
+</div>
+<script>
+(function() {
+  const BR = ['HP','Canon','Brother','Samsung','Ricoh','Pantum','Kyocera','Lexmark'];
+  const POP = ['HP M1136','HP 1020','HP P1108','Canon LBP2900','Canon MF3010','Brother HL-L2321D','HP 110A','Samsung M2071'];
+  // Common printers missing from the company lists, by cartridge code
+  const EXTRA = [
+    [/\bQ2612A\b/, 'HP LaserJet 1020, 1022, 1018, M1005'],
+    [/\bCC388A\b/, 'HP LaserJet P1106, P1108, M126nw, M128fn, M1213nf, M1216nfh'],
+    [/\bTN-2365\b/, 'Brother HL-L2321D, HL-L2361DN, DCP-L2541DW']
+  ];
+  const $ = function(i) { return document.getElementById(i); };
+  const up = function(s) { return String(s).toUpperCase().replace(/-/g, ''); };
+  const esc = function(s) { return String(s).replace(/[&<>"]/g, function(c) { return { '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;' }[c]; }); };
+  const inr = function(n) { return '₹' + Number(n).toLocaleString('en-IN'); };
+  let brand = '', list = [], builtFrom = null;
+
+  function build() {
+    if (builtFrom === productPool) return list;
+    builtFrom = productPool;
+    list = productPool.map(function(p) {
+      const m = String(p.fullFeatures || '').match(/^Works in place of (.+)$/m);
+      if (!m) return null;
+      const f = String(p.fullFeatures).match(/^For (.+)$/m);
+      const d = { p: p, r: m[1].trim(), f: f ? f[1].trim() : '', x: '', tok: [], rng: [] };
+      const drumItem = /\bdrum\b/i.test(p.name); d.drum = drumItem;
+      EXTRA.forEach(function(e) { if (!drumItem && e[0].test(d.r)) d.x = e[1]; });
+      d.tank = /Tank|Neverstop/i.test(d.f);
+      const all = d.r + ', ' + d.f + (d.x ? ', ' + d.x : '');
+      d.brands = BR.filter(function(b) { return new RegExp('\\b' + b + '\\b', 'i').test(all); });
+      let cur = ''; // each model belongs to the brand written before it
+      all.split(/,|\band\b/).forEach(function(seg) {
+        const s = up(seg);
+        BR.forEach(function(b) { if (new RegExp('\\b' + b.toUpperCase() + '\\b').test(s)) cur = b; });
+        const r = s.match(/([A-Z]*)(\d{3,5})[A-Z]*\s+TO\s+([A-Z]*)(\d{3,5})/);
+        if (r && Number(r[4]) - Number(r[2]) <= 1000) d.rng.push({ b: cur, a: Number(r[2]), z: Number(r[4]), p: r[1] });
+        const series = /SERIES/.test(s) && !r;
+        (s.match(/[A-Z]*\d+[A-Z]*/g) || []).forEach(function(t) {
+          const k = t.match(/^([A-Z]*)(\d+)([A-Z]*)$/); if (!k) return;
+          d.tok.push({ b: cur, p: k[1], n: k[2], s: k[3] });
+          if (series && /0$/.test(k[2])) { const w = Math.pow(10, k[2].match(/0+$/)[0].length); d.rng.push({ b: cur, a: Number(k[2]), z: Number(k[2]) + w - 1, p: k[1] }); }
+        });
+      });
+      return d;
+    }).filter(Boolean);
+    return list;
+  }
+  // 4/3 = model or cartridge is listed, 2 = inside a listed series, 1 = only the brand matches
+  function score(d, q) {
+    let t = up(q); const qb = BR.find(function(b) { return new RegExp('\\b' + b.toUpperCase() + '\\b').test(t); });
+    BR.forEach(function(b) { t = t.replace(new RegExp('\\b' + b.toUpperCase() + '\\b'), ' '); });
+    t = t.replace(/LASERJET|LASER JET|PRINTER|CARTRIDGE|TONER|DRUM|IMAGECLASS|XPRESS|PRO\b|MFP|TANK/g, ' ');
+    const m = t.replace(/([A-Z])\s+(?=\d)/g, '$1').match(/([A-Z]*)(\d{2,5})([A-Z]*)/);
+    if (!m) return qb && !t.trim() && d.brands.indexOf(qb) !== -1 ? 1 : 0;
+    const p = m[1], n = m[2], x = m[3]; let best = 0;
+    const okb = function(b) { return !qb || !b || b === qb; };
+    const okp = function(k) { return !p || (k && (k === p || k.endsWith(p) || p.endsWith(k))); };
+    d.tok.forEach(function(k) {
+      if (k.n !== n || !okb(k.b) || !(okp(k.p) || !k.p)) return;
+      if (n.length <= 2 && x && (k.s || '') !== x) return;
+      best = Math.max(best, (p && k.p === p) || (x && k.s === x) ? 4 : 3);
+    });
+    if (best) return best;
+    if (n.length >= 3) d.rng.forEach(function(r) { if (okb(r.b) && Number(n) >= r.a && Number(n) <= r.z && okp(r.p)) best = 2; });
+    return best;
+  }
+  const byPrice = function(a, b) { return b[1] - a[1] || a[0].drum - b[0].drum || a[0].p.price - b[0].p.price; };
+  // For the main search box: exact matches only, and only when the words are a printer model and nothing else
+  window.tonerFinderExact = function(q) {
+    const left = up(q).replace(/HP|CANON|BROTHER|SAMSUNG|RICOH|PANTUM|KYOCERA|LEXMARK|LASERJET|LASER JET|PRINTER|CARTRIDGE|TONER|IMAGECLASS|XPRESS|PRO\b|MFP/g, ' ').trim();
+    if (!/^([A-Z]{1,4}\s?)?\d{2,5}\s?[A-Z]{0,4}$/.test(left)) return [];
+    const r = build().map(function(d) { return [d, score(d, q)]; }).filter(function(a) { return a[1] >= 3; });
+    const wantTank = /tank|neverstop/i.test(q), normal = r.filter(function(a) { return !a[0].tank; });
+    return (wantTank || !normal.length ? r : normal).sort(byPrice).map(function(a) { return a[0].p; });
+  };
+  function card(d, k) {
+    const p = d.p, qty = cart[p.id] || 0;
+    return '<div class="tf-card"><div class="tf-row" data-tfview="' + p.id + '"><div class="tf-pic">' + (p.image ? '<img src="' + smallPhoto(p.image, 200) + '" alt="" loading="lazy" decoding="async">' : esc(p.icon || '🖨️')) + '</div><div>' +
+      (k ? '<span class="tf-fit' + (k < 3 ? ' tf-may' : '') + '">' + (k < 3 ? 'May fit: check first' : '✓ Listed for this model') + '</span>' : '') +
+      '<div class="tf-t">' + (d.drum ? 'Drum' : (/reload|refill/i.test(p.name) ? 'Toner refill' : 'Toner')) + ' for ' + esc(d.r) + '</div>' +
+      '<div class="tf-s">' + esc(p.brand) + ' · compatible, not original</div><div class="tf-s">Printers: ' + esc(d.f) + (d.x ? ', ' + esc(d.x) : '') + '</div></div></div>' +
+      '<div class="tf-foot"><div class="tf-pr">' + inr(p.price) + (Number(p.old) > Number(p.price) ? '<s>' + inr(p.old) + '</s>' : '') + '</div>' +
+      (p.stock > 0 ? '<button class="tf-add' + (qty ? ' in' : '') + '" data-tfadd="' + p.id + '">' + (qty ? '✓ In cart · View cart' : '🛒 Add to Cart') + '</button>' : '<button class="tf-add" disabled>Out of Stock</button>') + '</div></div>';
+  }
+  function draw() {
+    const q = $('tfQ').value.trim(), all = build(); let h = '';
+    $('tfClr').style.visibility = q ? 'visible' : 'hidden'; $('tfPop').style.display = q ? 'none' : '';
+    const pool = all.filter(function(d) { return !brand || d.brands.indexOf(brand) !== -1; });
+    const grp = function(title, note, rows, k) { return rows.length ? '<div class="tf-grp">' + title + '</div>' + (note ? '<p class="tf-note">' + note + '</p>' : '') + rows.map(function(a) { return card(a[0], k === undefined ? a[1] : k); }).join('') : ''; };
+    if (!all.length) h = '<div class="tf-none">' + (typeof dataLoaded !== 'undefined' && dataLoaded ? 'No toner is available right now.' : 'Loading products…') + '</div>';
+    else if (q) {
+      const r = pool.map(function(d) { return [d, score(d, q)]; }).filter(function(a) { return a[1]; }).sort(byPrice);
+      const wantTank = /tank|neverstop/i.test(q), hit = r.filter(function(a) { return a[1] >= 3; });
+      const tank = wantTank || !hit.some(function(a) { return !a[0].tank; }) ? [] : hit.filter(function(a) { return a[0].tank; });
+      const good = hit.filter(function(a) { return tank.indexOf(a) === -1; });
+      const may = r.filter(function(a) { return a[1] === 2 && (!good.length || a[0].drum); });
+      h = grp(good.length + ' match' + (good.length > 1 ? 'es' : '') + ' for “' + esc(q) + '”', good.length > 1 ? 'Match your full printer name or old cartridge number before you order.' : '', good) +
+        grp('May also fit', 'Your model is inside this series. Match your old cartridge number first.', may) +
+        grp('Only for “Tank” printers', 'Choose this only if your printer name says Tank or Neverstop.', tank, 2) +
+        grp('Toner for this brand', 'Add the model number to see the right one.', r.filter(function(a) { return a[1] === 1; }), 0);
+      if (!r.length) h = '<div class="tf-none"><b style="font-size:17px;">We could not find “' + esc(q) + '”</b><p class="tf-s" style="font-size:14px;">Send us your printer name or a photo of the old cartridge. We will find the right toner.</p><a class="tf-wa" target="_blank" rel="noopener" href="https://wa.me/' + String(siteSettings.support_whatsapp_number || '918004873819').replace(/[^0-9]/g, '') + '?text=' + encodeURIComponent('I need toner for my printer: ' + q) + '">Ask on WhatsApp</a></div>';
+    } else if (brand) h = grp('Toner for ' + brand, '', pool.map(function(d) { return [d, 0]; }).sort(byPrice));
+    $('tfOut').innerHTML = h;
+  }
+  function brands() { $('tfBr').innerHTML = BR.map(function(b) { return '<button class="tf-chip' + (b === brand ? ' on' : '') + '" data-tfbrand="' + b + '" aria-pressed="' + (b === brand) + '">' + b + '</button>'; }).join(''); }
+  function hide() { $('tonerFinder').hidden = true; document.body.style.overflow = ''; }
+  function close() { if (history.state && history.state.graspionToner) history.back(); else hide(); }
+  window.openTonerFinder = function(q) {
+    if ($('tonerFinder').hidden) { $('tonerFinder').hidden = false; document.body.style.overflow = 'hidden'; history.pushState({ graspionToner: 1 }, ''); }
+    if (typeof q === 'string') $('tfQ').value = q;
+    brands(); draw(); if (!q) setTimeout(function() { $('tfQ').focus(); }, 50);
+    if (typeof gtag === 'function') gtag('event', 'toner_finder_open');
+  };
+  window.addEventListener('popstate', function() {
+    if ($('tonerFinder').hidden) return;
+    if (history.state && history.state.graspionToner) { document.body.style.overflow = 'hidden'; draw(); } // back from a product page
+    else if (!new URLSearchParams(window.location.search).get('product')) hide();
+  });
+  $('tfPopC').innerHTML = POP.map(function(p) { return '<button class="tf-chip" data-tfpop="' + p + '">' + p + '</button>'; }).join('');
+  $('tfQ').addEventListener('input', draw);
+  $('tfQ').addEventListener('change', function() { const q = this.value.trim(); if (q.length > 1 && typeof gtag === 'function') gtag('event', 'search', { search_term: 'toner: ' + q }); });
+  $('tfClr').addEventListener('click', function() { $('tfQ').value = ''; draw(); $('tfQ').focus(); });
+  $('tfBack').addEventListener('click', close);
+  $('tonerFinder').addEventListener('click', function(e) {
+    const at = function(n) { const el = e.target.closest('[' + n + ']'); return el ? el.getAttribute(n) : null; };
+    const add = at('data-tfadd'), view = at('data-tfview'), pop = at('data-tfpop'), br = at('data-tfbrand');
+    if (add) {
+      if (cart[add]) { hide(); history.replaceState(null, ''); $('cartOpenBtn').click(); return; }
+      const p = productPool.find(function(x) { return x.id === add; }); if (!p) return;
+      cart[add] = 1; logProductEvent(add, 'add_to_cart');
+      if (typeof gtag === 'function') gtag('event', 'add_to_cart', { currency: 'INR', value: p.price, items: [{ item_id: p.id, item_name: p.name, price: p.price, quantity: 1 }] });
+      refreshAll(); draw();
+    } else if (view) openProductDetail(view);
+    else if (pop) { brand = ''; $('tfQ').value = pop; brands(); draw(); }
+    else if (br) { brand = brand === br ? '' : br; brands(); draw(); }
+  });
+  $('tfHomeBtn').addEventListener('click', function() { openTonerFinder(''); });
+  window.tonerFinderRefresh = function() { $('tfHome').style.display = build().length ? '' : 'none'; if (!$('tonerFinder').hidden) draw(); };
+  if (typeof productPool !== 'undefined' && productPool.length) window.tonerFinderRefresh();
+})();
+</script>
+
 </body>
 </html>
