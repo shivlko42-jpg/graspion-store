@@ -531,12 +531,13 @@ instead of staying stuck at mobile's 2 columns. */
 #needStrip { max-width:1280px; margin:18px auto 6px; padding:0 20px; box-sizing:border-box; text-align:left; }
 #needRow { display:flex; gap:12px; overflow-x:auto; padding-bottom:6px; scrollbar-width:none; }
 #needRow::-webkit-scrollbar { display:none; }
-.need { flex:0 0 164px; display:flex; flex-direction:column; background:#fff; border:1px solid #E3DAF6; border-radius:18px; padding:0 0 12px; overflow:hidden; cursor:pointer; text-align:left; font-family:inherit; color:#1E1033; }
-.need .need-pic { width:100%; aspect-ratio:4/3; background:#fff; display:flex; align-items:center; justify-content:center; font-size:40px; }
+.need { flex:0 0 118px; width:118px; background:none; border:none; padding:0; cursor:pointer; text-align:left; font-family:inherit; color:#1E1033; }
+.need .need-pic { width:118px; height:118px; border-radius:12px; overflow:hidden; background:#fff; display:flex; align-items:center; justify-content:center; font-size:34px; }
 .need .need-pic img { width:100%; height:100%; object-fit:cover; display:block; }
-.need b { font-size:15px; font-weight:800; line-height:1.25; padding:10px 12px 0; }
-.need small { font-size:12.5px; color:#4A4060; padding:3px 12px 0; }
-@media (max-width: 900px) { #needStrip { padding:0 14px; } #needStrip .bh-h2 { margin-bottom:10px; } #needRow { gap:10px; } .need { flex-basis:138px; } }
+.need b, .need small { display:block; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+.need b { font-size:13px; font-weight:800; line-height:18px; margin-top:7px; }
+.need small { font-size:12px; line-height:16px; color:#4A4060; }
+@media (max-width: 900px) { #needStrip { padding:0 14px; } #needStrip .bh-h2 { margin-bottom:10px; } }
 
 /* ===== Brand hero (premium) ===== */
 /* Mobile keeps the compact 2-line category rail (subcategories open right below it); desktop uses the photo strip */
@@ -1709,7 +1710,9 @@ function updateCategoryNameMap() {
   allCategoryNamesById = {};
   categoryList.forEach(function(c) { allCategoryNamesById[c.id] = c.name; });
 }
+let searchTopId = null; const searchLogged = {};
 function renderSearchSuggestions(query) {
+  searchTopId = null;
   const box = document.getElementById('searchSuggestions');
   if (!query || query.trim().length < 2) { box.classList.remove('open'); box.innerHTML = ''; return; }
   let printerHits = null; // a printer model typed here suggests its toner
@@ -1720,6 +1723,7 @@ function renderSearchSuggestions(query) {
     .filter(function(x) { return x.score > 0; })
     .sort(function(a, b) { return b.score - a.score; })
     .slice(0, 6);
+  searchTopId = scored.length ? scored[0].p.id : null;
   if (scored.length === 0) { box.classList.remove('open'); box.innerHTML = '<div class="sugg-item" style="cursor:default;"><div class="sugg-text"><div class="sugg-name">No matches found</div></div></div>'; box.classList.add('open'); return; }
   const q = query.toLowerCase();
   box.innerHTML = scored.map(function(x) {
@@ -1750,6 +1754,7 @@ renderProducts(selectedPin);
 });
 document.getElementById('searchInput').addEventListener('blur', function(){
 if (this.value.trim().length >= 2 && typeof gtag === 'function') { gtag('event', 'search', { search_term: this.value.trim() }); }
+if (this.value.trim().length >= 3 && searchTopId && !searchLogged[searchTopId]) { searchLogged[searchTopId] = 1; logProductEvent(searchTopId, 'search'); }
 setTimeout(function(){ document.getElementById('searchSuggestions').classList.remove('open'); }, 150);
 });
 document.getElementById('searchInput').addEventListener('focus', function(){
@@ -1896,15 +1901,24 @@ function productKinds(pool){
   const seen = {}; all.forEach(function(k){ seen[k.cat] = k.turn = (seen[k.cat] || 0) + 1; });
   return all.sort(function(a, b){ return a.turn - b.turn || a.items.length - b.items.length; }); // small shops first, so a big catalogue does not hide them
 }
-const KIND_LABELS = { 'printer-supplies': 'Toner & drums', 'printers-scanners': 'Printers', 'cooking-oil-ghee': 'Cooking oil & ghee', 'indian-sweets-mithai': 'Sweets & mithai' };
+const KIND_LABELS = { 'printer-supplies': 'Toner & drums', 'printers-scanners': 'Printers', 'cooking-oil-ghee': 'Cooking oil', 'indian-sweets-mithai': 'Sweets & mithai' };
+function kindLabel(c){ return KIND_LABELS[c.slug] || (c.name.length > 16 ? c.name.split(/,| & /)[0] : c.name); }
+// Last 30 days: orders count most, then cart, search, views. One number per product from the database.
+let productTrend = {};
+fetch(SUPABASE_URL + '/rest/v1/rpc/trending_product_scores', { method: 'POST', headers: { 'apikey': SUPABASE_KEY, 'Authorization': 'Bearer ' + SUPABASE_KEY, 'Content-Type': 'application/json' }, body: '{}' })
+  .then(function(x){ return x.ok ? x.json() : {}; }).then(function(d){ productTrend = d || {}; if (productPool.length) renderNeedStrip(); }).catch(function(){});
 function renderNeedStrip(){
   const strip = document.getElementById('needStrip'), row = document.getElementById('needRow'); if (!strip || !row) return;
-  const kinds = productKinds(productPool.filter(function(p){ return p.stock > 0 && productMatchesPincode(p, selectedPin); })).slice(0, 12);
+  const kinds = productKinds(productPool.filter(function(p){ return p.stock > 0 && productMatchesPincode(p, selectedPin); }));
+  const trend = function(p){ return Number(productTrend[p.id]) || 0; };
+  kinds.forEach(function(k){ k.score = k.items.reduce(function(n, p){ return n + trend(p); }, 0); k.items = k.items.slice().sort(function(a, b){ return trend(b) - trend(a); }); });
+  kinds.sort(function(a, b){ return b.score - a.score; }); // most wanted first; equal ones keep the small-shops-first order
+  kinds.splice(12);
   strip.style.display = kinds.length > 1 ? '' : 'none';
   const html = kinds.map(function(k){
     const c = categoryList.find(function(x){ return x.id === k.id; }); if (!c) return '';
     const pic = k.items.find(function(p){ return p.image; }), low = Math.min.apply(null, k.items.map(function(p){ return Number(p.price); }));
-    return '<button type="button" class="need" data-need="' + k.id + '" data-needcat="' + k.cat + '"><span class="need-pic">' + (pic ? '<img src="' + smallPhoto(pic.image, 300) + '" alt="" loading="lazy">' : '🛍️') + '</span><b>' + (KIND_LABELS[c.slug] || c.name) + '</b><small>From ₹' + low.toLocaleString('en-IN') + '</small></button>';
+    return '<button type="button" class="need" data-need="' + k.id + '" data-needcat="' + k.cat + '"><span class="need-pic">' + (pic ? '<img src="' + smallPhoto(pic.image, 300) + '" alt="" loading="lazy">' : '🛍️') + '</span><b>' + kindLabel(c) + '</b><small>From ₹' + low.toLocaleString('en-IN') + '</small></button>';
   }).join('');
   if (row.dataset.html === html) return;
   row.dataset.html = html; row.innerHTML = html;
