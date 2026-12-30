@@ -92,6 +92,7 @@ self.addEventListener('push', function(event) {
     icon: data.icon || './icon-customer.png',
     badge: './icon-customer.png',
     image: data.image || undefined,
+    tag: data.tag || undefined, // a newer message of the same kind replaces the old one
     data: { url: data.url || './' },
     vibrate: [200, 100, 200]
   };
@@ -99,6 +100,7 @@ self.addEventListener('push', function(event) {
 });
 self.addEventListener('notificationclick', function(event) {
   event.notification.close();
-  const url = (event.notification.data && event.notification.data.url) || './';
+  let url = self.registration.scope;
+  try { const u = new URL((event.notification.data && event.notification.data.url) || './', self.registration.scope); if (u.origin === self.location.origin) url = u.href; } catch (e) {}
   event.waitUntil(clients.openWindow(url));
 });

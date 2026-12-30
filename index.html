@@ -702,7 +702,7 @@ instead of staying stuck at mobile's 2 columns. */
 @media (max-width:999px){ .bh-tag{ max-width:calc(100% - 14px); } }
 /* App install messages */
 #areaBtn.needLoc{ background:#F1EAFE !important; box-shadow:inset 0 0 0 1.5px #5B21B6; }
-.waTick{ display:flex; gap:12px; align-items:center; min-height:48px; padding:8px 0; cursor:pointer; text-align:left; } .waTick input[type=checkbox]{ flex:0 0 24px; width:24px; height:24px; min-height:0; margin:0; padding:0; accent-color:#5B21B6; cursor:pointer; } .waTick span{ font-size:14.5px; font-weight:700; line-height:1.35; color:#1E1033; } .waTick small{ display:block; font-size:12.5px; font-weight:500; color:#4A4060; margin-top:2px; }
+.waTick[hidden]{ display:none !important; } .waTick{ display:flex; gap:12px; align-items:center; min-height:48px; padding:8px 0; cursor:pointer; text-align:left; } .waTick input[type=checkbox]{ flex:0 0 24px; width:24px; height:24px; min-height:0; margin:0; padding:0; accent-color:#5B21B6; cursor:pointer; } .waTick span{ font-size:14.5px; font-weight:700; line-height:1.35; color:#1E1033; } .waTick small{ display:block; font-size:12.5px; font-weight:500; color:#4A4060; margin-top:2px; }
 .waSetting{ flex:0 0 auto; margin-top:auto; border-top:1px solid #EAE2F8; padding-top:12px; }
 #installStrip{ display:flex; align-items:center; gap:11px; background:#1E1033; color:#fff; padding:10px 6px 10px 14px; } #installStrip[hidden], .installEntry[hidden]{ display:none; }
 #installStrip img, .insSheet img, .insOrder img{ border-radius:22%; flex:0 0 auto; display:block; } #installStrip > div{ flex:1; min-width:0; } #installStrip b{ display:block; font-size:14px; } #installStrip span{ display:block; font-size:12px; color:#D9CFF0; margin-top:1px; }
@@ -1069,6 +1069,7 @@ Continue with Google
 <div id="myPrebookingsList" style="display:none; text-align:left;"></div>
 <div class="empty-state" id="myOrdersEmpty" style="display:none;">No orders yet — go shopping!</div>
 <label class="waTick waSetting"><input type="checkbox" id="ordersOffers"><span>Send me offers on WhatsApp <small id="ordersOffersNote" role="status">You can turn it off any time</small></span></label>
+<label class="waTick" id="pushRow" style="flex:0 0 auto;" hidden><input type="checkbox" id="ordersPush"><span>Offers and cart reminder on this phone <small id="ordersPushNote" role="status">At most one offer a week, never at night</small></span></label>
 </div>
 </div>
 
@@ -1308,37 +1309,69 @@ window.addEventListener('appinstalled', function() {
   installLog(source);
   if (typeof gtag === 'function') gtag('event', 'app_install', { source: source });
   closeInstallSheet(); hideInstallStrip(); refreshInstallEntries();
-  setTimeout(subscribeToPushNotifications, 2000);
 });
 
-// ===================== PUSH NOTIFICATION SUBSCRIPTION =====================
-const VAPID_PUBLIC_KEY = 'BAQFj_STKkA-mZ_LQa8pz1BYM5KVy-1THDla_DsociPbBtlNxrLxci6UiCF52qkUlVWo0VaRo2qTJKgZUe4fTtQ';
-function urlBase64ToUint8Array(base64String) {
-  const padding = '='.repeat((4 - base64String.length % 4) % 4);
-  const base64 = (base64String + padding).replace(/-/g, '+').replace(/_/g, '/');
-  const rawData = window.atob(base64);
-  const outputArray = new Uint8Array(rawData.length);
-  for (let i = 0; i < rawData.length; ++i) { outputArray[i] = rawData.charCodeAt(i); }
-  return outputArray;
+// ===================== PHONE NOTIFICATIONS (offers and cart reminder) =====================
+// Off unless the customer turns it on. The server allows one offer a week, one cart reminder a week and nothing at night.
+const PUSH_PUBLIC_KEY = 'BJhfKVJjDT4x5PscvUYKXuVGcwRucHzN1gdpbtgg3TWFT6Gcy7yIq81lSJdoYIn5kkEhG5lZmdNrLEz7Es2p7dE';
+function pushSupported() { return 'serviceWorker' in navigator && 'PushManager' in window && 'Notification' in window; }
+function pushKeyBytes() { const raw = atob(PUSH_PUBLIC_KEY.replace(/-/g, '+').replace(/_/g, '/')); return Uint8Array.from(raw, function(c) { return c.charCodeAt(0); }); }
+function pushRpc(name, body) {
+  return fetch(SUPABASE_URL + '/rest/v1/rpc/' + name, { method: 'POST', headers: { 'apikey': SUPABASE_KEY, 'Authorization': 'Bearer ' + (currentCustomer && authToken ? authToken : SUPABASE_KEY), 'Content-Type': 'application/json' }, body: JSON.stringify(body) }).then(function(r) { if (!r.ok) throw new Error(name); });
 }
-async function subscribeToPushNotifications() {
-  if (!('serviceWorker' in navigator) || !('PushManager' in window)) return;
+async function pushCurrent() { if (!pushSupported()) return null; const reg = await navigator.serviceWorker.getRegistration(); return reg ? await reg.pushManager.getSubscription() : null; }
+function pushSave(sub) { const j = sub.toJSON(); return pushRpc('push_subscribe', { p_endpoint: j.endpoint, p_p256dh: j.keys.p256dh, p_auth: j.keys.auth }); }
+// Call only from a tap. Returns 'on', 'blocked' (phone says no) or 'error'.
+async function pushTurnOn() {
   try {
-    const permission = await Notification.requestPermission();
-    if (permission !== 'granted') return;
+    const p = await Notification.requestPermission();
+    if (p !== 'granted') return 'blocked';
     const reg = await navigator.serviceWorker.ready;
     let sub = await reg.pushManager.getSubscription();
-    if (!sub) {
-      sub = await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: urlBase64ToUint8Array(VAPID_PUBLIC_KEY) });
-    }
-    const subJson = sub.toJSON();
-    await fetch(SUPABASE_URL + '/rest/v1/push_subscriptions', {
-      method: 'POST',
-      headers: { 'apikey': SUPABASE_KEY, 'Content-Type': 'application/json', 'Prefer': 'resolution=merge-duplicates' },
-      body: JSON.stringify({ customer_id: currentCustomer ? currentCustomer.id : null, endpoint: subJson.endpoint, p256dh: subJson.keys.p256dh, auth: subJson.keys.auth })
-    });
-  } catch (e) { /* permission denied or unsupported — offers/campaigns just won't reach this device, everything else still works */ }
+    if (sub && sub.options && sub.options.applicationServerKey && String(new Uint8Array(sub.options.applicationServerKey)) !== String(pushKeyBytes())) { await sub.unsubscribe(); sub = null; }
+    if (!sub) sub = await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: pushKeyBytes() });
+    await pushSave(sub);
+    installStore('graspion_push_on', '1');
+    fetch(SUPABASE_URL + '/functions/v1/send-push-notification', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ action: 'welcome', endpoint: sub.endpoint }) }).catch(function() {});
+    return 'on';
+  } catch (e) { return 'error'; }
 }
+async function pushTurnOff() {
+  try { const sub = await pushCurrent(); if (sub) { await pushRpc('push_unsubscribe', { p_endpoint: sub.endpoint }); await sub.unsubscribe(); } installStore('graspion_push_on', '0'); return true; } catch (e) { return false; }
+}
+// After login or logout, the phone is linked to the right customer (or to nobody)
+function pushRelink() { if (installStore('graspion_push_on') !== '1') return Promise.resolve(); return pushCurrent().then(function(sub) { if (sub) return pushSave(sub); }).catch(function() {}); }
+async function showPushChoice() {
+  const row = document.getElementById('pushRow'); if (!row) return;
+  row.hidden = !pushSupported(); if (row.hidden) return;
+  let on = false; try { on = Notification.permission === 'granted' && installStore('graspion_push_on') === '1' && !!(await pushCurrent()); } catch (e) {}
+  document.getElementById('ordersPush').checked = on;
+  document.getElementById('ordersPushNote').textContent = 'At most one offer a week, never at night';
+}
+document.addEventListener('DOMContentLoaded', function() {
+  const box = document.getElementById('ordersPush'), note = document.getElementById('ordersPushNote');
+  box.addEventListener('change', async function() {
+    const want = box.checked; box.disabled = true; note.textContent = 'Saving…';
+    if (want) {
+      const r = await pushTurnOn(); box.checked = r === 'on';
+      note.textContent = r === 'on' ? 'Notifications are on' : r === 'blocked' ? 'Your phone has blocked it. Allow notifications for Graspion in phone settings' : 'Could not turn on. Please try again';
+    } else { const ok = await pushTurnOff(); box.checked = !ok; note.textContent = ok ? 'Notifications are off' : 'Could not turn off. Please try again'; }
+    box.disabled = false;
+  });
+  // Installed app: ask once, from the second time it is opened, and only when no other card is showing
+  if (!isStandaloneApp) return;
+  const opens = Number(installStore('graspion_app_opens') || 0) + 1; installStore('graspion_app_opens', String(opens));
+  if (opens >= 2) setTimeout(askPush, 9000);
+});
+function askPush() {
+  const shown = function(id) { const e = document.getElementById(id); return e && (e.classList.contains('open') || (e.style.display && e.style.display !== 'none')); };
+  if (!pushSupported() || Notification.permission !== 'default' || Date.now() - Number(installStore('graspion_push_asked_at') || 0) < 60 * 24 * 60 * 60 * 1000) return;
+  if (document.visibilityState !== 'visible' || document.getElementById('installSheet') || ['productDetailModal', 'cartDrawer', 'checkoutOverlay', 'accountModal', 'myOrdersModal', 'pinModal'].some(shown) || document.getElementById('areaLabel').textContent.indexOf('Finding') === 0) return;
+  installStore('graspion_push_asked_at', String(Date.now()));
+  openInstallSheet('Get offers on this phone?', 'Only if you want them.', insRow('🏷️', 'At most one offer a week') + insRow('🛒', 'One reminder if you leave something in your cart') + insRow('🌙', 'Never at night') + '<button type="button" class="insMain" id="pushYes">Yes, turn on</button><button type="button" class="insAlt" data-insclose>No thanks</button>');
+  document.getElementById('pushYes').addEventListener('click', async function() { this.disabled = true; await pushTurnOn(); closeInstallSheet(); });
+}
+
 // ===================== APP INSTALL MESSAGES =====================
 // Three moments: a strip on top of the home page, one card when a second product is opened,
 // and a card after an order. Closing the strip or the card keeps it away for 7 days.
@@ -1413,7 +1446,7 @@ function maybeShowInstallSheet(productId) {
     if (!canOfferInstall() || document.getElementById('installSheet') || installClosedRecently('graspion_install_dismissed_at')) return;
     if (!open('productDetailModal') || ['cartDrawer', 'checkoutOverlay', 'accountModal', 'pinModal'].some(open) || /^(INPUT|TEXTAREA|SELECT)$/.test((document.activeElement || {}).tagName || '')) { return; }
     installStore('graspion_install_dismissed_at', String(Date.now())); // comes by itself once in 7 days
-    openInstallSheet('Shop faster in the app', 'Free. Installs in a few seconds', insRow('⚡', 'Opens with one tap from your phone') + insRow('📦', 'See all your orders in one place') + insRow('🏷️', 'Get new offers as they start') + '<button type="button" class="insMain" id="installSheetBtn">Install free app</button><button type="button" class="insAlt" data-insclose>Continue on website</button>');
+    openInstallSheet('Shop faster in the app', 'Free. Installs in a few seconds', insRow('⚡', 'Opens with one tap from your phone') + insRow('📦', 'See all your orders in one place') + insRow('🏷️', 'Get offers, only if you want them') + '<button type="button" class="insMain" id="installSheetBtn">Install free app</button><button type="button" class="insAlt" data-insclose>Continue on website</button>');
     document.getElementById('installSheetBtn').addEventListener('click', function() { startAppInstall('sheet'); });
   }, 2500);
 }
@@ -1425,6 +1458,7 @@ function installOrderCardHtml() {
 function installAfterLogin() {
   if (!currentCustomer) return;
   if (document.getElementById('appWelcomeGoogle')) closeInstallSheet();
+  pushRelink();
   if ((isStandaloneApp || installStore('graspion_app_installed') === '1') && installStore('graspion_install_linked') !== '1') installLog(isStandaloneApp ? 'app_open' : 'browser').then(function(ok) { if (ok) installStore('graspion_install_linked', '1'); });
   if (isStandaloneApp && !currentCustomer.phone && !installClosedRecently('graspion_phone_asked_at')) setTimeout(askCustomerPhone, 1500);
 }
@@ -1665,6 +1699,7 @@ if (siteSettings.show_live_stats_badge === 'true') {
 } else {
   badge.style.display = 'none';
 }
+if (new URLSearchParams(window.location.search).get('cart') === '1' && Object.keys(cart).length) { document.getElementById('cartDrawer').classList.add('open'); document.getElementById('drawerOverlay').classList.add('open'); history.replaceState(null, '', location.pathname); }
 checkAbandonedCartReminder();
 const deepLinkProductId = new URLSearchParams(window.location.search).get('product');
 if (deepLinkProductId && productPool.some(function(p){ return p.id === deepLinkProductId; })) {
@@ -2700,7 +2735,7 @@ if (currentCustomer) {
   savedAddresses = [];
   selectedAddressId = 'new';
 }
-document.getElementById('checkoutOverlay').classList.add('open'); if (typeof gtag === 'function') { const t = cartTotals(); gtag('event', 'begin_checkout', { currency: 'INR', value: t.total }); } renderCheckout(); }
+document.getElementById('checkoutOverlay').classList.add('open'); if (typeof gtag === 'function') { const t = cartTotals(); gtag('event', 'begin_checkout', { currency: 'INR', value: t.total, items: gaItems() }); } renderCheckout(); }
 function closeCheckout(){ document.getElementById('checkoutOverlay').classList.remove('open'); }
 document.getElementById('goCheckoutBtn').addEventListener('click', openCheckout);
 document.getElementById('coBack').addEventListener('click', function(){ if(checkoutStep === 'payment'){ checkoutStep='address'; renderCheckout(); } else { closeCheckout(); } });
@@ -3139,13 +3174,13 @@ window.graspionPaidUnconfirmed = null;
 if (selectedPayMethod === 'cod') {
 const saved = await saveOrderToDatabase();
 checkoutStep = saved ? 'success' : 'error';
-if (saved && typeof gtag === 'function') { const t = cartTotals(); gtag('event', 'purchase', { currency: 'INR', value: t.total, shipping: t.delivery, coupon: appliedCoupon ? appliedCoupon.code : undefined }); }
+if (saved) trackPurchase();
 renderCheckout();
 } else {
 const result = await startRazorpayPayment();
 if (result.success) {
 checkoutStep = 'success';
-if (typeof gtag === 'function') { const t = cartTotals(); gtag('event', 'purchase', { currency: 'INR', value: t.total, shipping: t.delivery, coupon: appliedCoupon ? appliedCoupon.code : undefined }); }
+trackPurchase();
 } else if (result.dismissed) {
 // user closed the Razorpay popup without paying — let them try again, don't show a scary error
 btn.textContent = '₹' + cartTotals().total.toLocaleString('en-IN') + ' — ' + graspionT('payVia');
@@ -4415,6 +4450,7 @@ document.getElementById('logoutBtnCustomer').addEventListener('click', async fun
 if (supaAuth) { await supaAuth.auth.signOut(); }
 authToken = SUPABASE_KEY;
 currentCustomer = null;
+pushRelink();
 updateAccountButtonUI();
 document.getElementById('myOrdersModal').style.display = 'none';
 });
@@ -4424,7 +4460,7 @@ function orderRefundAmount(o) { return Math.round((Number(o.total_amount || 0) -
 function orderRefundNote(o) { return Number(o.cancel_fee) > 0 ? '<br><span style="color:#4b5563;">Paid ₹' + o.total_amount + ' − payment charge ₹' + o.cancel_fee + '</span>' : ''; }
 let myOrdersTab = 'recent';
 async function loadMyOrders(){
-showOffersChoice();
+showOffersChoice(); showPushChoice();
 const list = document.getElementById('myOrdersList');
 const empty = document.getElementById('myOrdersEmpty');
 list.innerHTML = '<div style="flex:1; display:flex; align-items:center; justify-content:center; min-height:260px; color:#5F5876; font-size:12px;">⏳ Loading your orders...</div>';
@@ -6226,6 +6262,18 @@ function graspionAfterLogin() {
       })();
     }
   }
+}
+// Google gets: order number, products, quantity, price, total. Never the customer's name, phone, email or address.
+function gaItems() { return cartItemsList().map(function(i) { return { item_id: i.id, item_name: i.name, price: Number(i.price) || 0, quantity: Number(i.qty) || 1 }; }); }
+function trackPurchase() {
+  if (typeof gtag !== 'function') return;
+  try {
+    const t = cartTotals(), ids = (window.graspionLastOrderIds || []).slice();
+    const data = { currency: 'INR', value: t.total, shipping: t.delivery, coupon: appliedCoupon ? appliedCoupon.code : undefined, items: gaItems() };
+    let done = false; const send = function(no) { if (done) return; done = true; data.transaction_id = no || ids[0]; gtag('event', 'purchase', data); };
+    setTimeout(send, 3000);
+    fetch(SUPABASE_URL + '/rest/v1/rpc/order_numbers_by_ids', { method: 'POST', headers: { 'apikey': SUPABASE_KEY, 'Authorization': 'Bearer ' + SUPABASE_KEY, 'Content-Type': 'application/json' }, body: JSON.stringify({ p_ids: ids }) }).then(function(r) { return r.ok ? r.json() : []; }).then(function(n) { send((n || []).join('+')); }).catch(function() { send(); });
+  } catch (e) {}
 }
 function showSuccessOrderNumbers() {
   var ids = window.graspionLastOrderIds || [];

@@ -451,7 +451,7 @@ Continue with Google
 
 <details class="panel" data-section="dashboard">
 <summary style="cursor:pointer; list-style:none;"><h3 style="display:inline;">📢 Send Campaign / Offer Notification ▾</h3></summary>
-<p style="font-size:10.5px; color:#5F5876; margin:8px 0 10px;">Sends a real push notification to everyone who has installed the app — an offer, announcement, or reminder. Free (no SMS/email cost). People must have installed the app and allowed notifications to receive it.</p>
+<p style="font-size:10.5px; color:#5F5876; margin:8px 0 10px;">Goes free to every customer who turned on notifications. Only one offer in 7 days, between 9 am and 9 pm, so customers are not disturbed.</p>
 <div class="form-grid">
 <input class="form-input" id="campTitle" placeholder="Title e.g. 🎉 Flash Sale — 30% Off Today!" maxlength="60">
 <textarea class="form-input" id="campBody" placeholder="Message e.g. Shop now before it ends tonight!" rows="2" maxlength="150" style="grid-column:1/-1;"></textarea>
@@ -466,8 +466,8 @@ Continue with Google
 </div>
 <img id="campPreviewImage" style="display:none; width:100%; border-radius:8px; margin-top:8px; max-height:120px; object-fit:cover;">
 </div>
-<button class="login-btn" id="campSendBtn" style="margin-top:6px;">📤 Send to All Installed Users</button>
-<div id="campSendResult" style="font-size:11px; margin-top:8px;"></div>
+<button class="login-btn" id="campSendBtn" style="margin-top:6px;">📤 Send offer</button>
+<div id="campSendResult" role="status" style="font-size:14px; font-weight:700; line-height:1.4; margin-top:10px;"></div>
 </details>
 
 <div class="panel" data-section="dashboard">
@@ -1569,6 +1569,7 @@ const resultEl = document.getElementById('campSendResult');
 const title = document.getElementById('campTitle').value.trim();
 const body = document.getElementById('campBody').value.trim();
 if (!title || !body) { resultEl.style.color = '#dc2626'; resultEl.textContent = 'Please enter both a title and a message.'; return; }
+if (!confirm('Send this offer to all customers with notifications on?\n\n' + title + '\n' + body + '\n\nThe next one can go only after 7 days.')) return;
 btn.disabled = true; btn.textContent = '⏳ Sending...';
 try {
 const res = await fetch(SUPABASE_URL + '/functions/v1/send-push-notification', {
@@ -1577,12 +1578,12 @@ headers: { 'apikey': SUPABASE_KEY, 'Authorization': 'Bearer ' + authToken, 'Cont
 body: JSON.stringify({ title: title, body: body, image: document.getElementById('campImage').value.trim() || null, click_url: document.getElementById('campUrl').value.trim() || null })
 });
 const data = await res.json();
-if (!res.ok) { resultEl.style.color = '#dc2626'; resultEl.textContent = 'Could not send: ' + (data.error || 'Unknown error'); }
-else { resultEl.style.color = '#15803d'; resultEl.textContent = '✓ Sent to ' + data.sent + ' of ' + data.total + ' subscribers.'; }
+if (!res.ok) { resultEl.style.color = '#dc2626'; resultEl.textContent = data.error || 'Could not send. Please try again.'; }
+else { resultEl.style.color = '#15803d'; resultEl.textContent = '✓ Sent to ' + data.sent + ' of ' + data.total + ' phones.'; }
 } catch (err) {
 resultEl.style.color = '#dc2626'; resultEl.textContent = 'Error: ' + err.message;
 }
-btn.disabled = false; btn.textContent = '📤 Send to All Installed Users';
+btn.disabled = false; btn.textContent = '📤 Send offer';
 });
 async function loadErpUpdates() {
 try {
