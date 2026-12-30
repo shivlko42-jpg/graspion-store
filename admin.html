@@ -269,7 +269,10 @@ td { padding:9px 6px; border-bottom:1px solid #f7f6fb; font-weight:600; }
 .payHelp{ font-size:14px; line-height:1.5; color:#4A4060; margin:-4px 0 14px; } .payShop{ border:1.5px solid #E4DBF6; border-radius:18px; padding:16px; margin-bottom:12px; } .payShopTop{ display:flex; justify-content:space-between; gap:14px; align-items:flex-start; } .payShopTop b{ display:block; font-size:16px; color:#1E1033; } .payShopTop span{ font-size:13.5px; font-weight:700; color:#0F5F31; } .payShopTop span.late{ color:#A3221F; } .payShopTop strong{ font-size:26px; letter-spacing:-.7px; color:#1E1033; white-space:nowrap; }
 .payBankRow{ display:flex; flex-wrap:wrap; gap:8px 26px; background:#F7F3FE; border-radius:13px; padding:12px 14px; margin-top:12px; font-size:12.5px; color:#5F5876; } .payBankRow b{ display:block; font-size:15px; color:#1E1033; user-select:all; overflow-wrap:anywhere; } .payNoBank{ background:#FDE8E8; color:#8F1D1A; border-radius:13px; padding:12px 14px; margin-top:12px; font-size:14px; line-height:1.5; }
 .payShop summary, .payPast summary{ cursor:pointer; font-size:14px; font-weight:800; color:#5B21B6; padding:13px 0; } .payLine{ display:flex; justify-content:space-between; gap:14px; border-top:1px solid #F1ECFA; padding:10px 0; font-size:14px; } .payLine small{ display:block; font-size:12.5px; line-height:1.45; color:#5F5876; margin-top:2px; } .payLine > b{ white-space:nowrap; }
-.payDo{ display:flex; gap:10px; flex-wrap:wrap; margin-top:4px; } .payDo input{ flex:1 1 210px; } .payDo button{ flex:1 1 190px; min-height:48px; border:none; border-radius:13px; background:#0F5F31; color:#fff; font-size:15px; font-weight:800; font-family:inherit; cursor:pointer; } .payDo button:disabled{ background:#D9D4E5; color:#5F5876; cursor:not-allowed; } .payPast{ margin-top:16px; }
+.payDo{ display:flex; gap:10px; flex-wrap:wrap; margin-top:4px; } .payDo input{ flex:1 1 210px; } .payDo button{ flex:1 1 190px; min-height:48px; border:none; border-radius:13px; background:#0F5F31; color:#fff; font-size:15px; font-weight:800; font-family:inherit; cursor:pointer; } .payDo button:disabled{ background:#D9D4E5; color:#5F5876; cursor:not-allowed; } .recHead{ margin:26px 0 12px; padding-top:22px; border-top:1px solid #E4DBF6; }
+.recTotals, .recSum{ display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:10px; margin-bottom:12px; } .recTotals > div, .recSum > div{ background:#F6F2FE; border-radius:14px; padding:12px 14px; font-size:12.5px; color:#4A4060; } .recTotals b{ display:block; margin-top:3px; font-size:21px; letter-spacing:-.4px; color:#1E1033; } .recSum b{ display:block; margin-top:2px; font-size:16px; color:#1E1033; } @media(min-width:900px){ .recSum{ grid-template-columns:repeat(4,minmax(0,1fr)); } }
+.recShop{ border:1.5px solid #E4DBF6; border-radius:16px; padding:0 16px; margin-bottom:10px; } .recShop[open]{ padding-bottom:6px; } .recShop summary{ display:flex; justify-content:space-between; align-items:center; gap:12px; padding:14px 0; cursor:pointer; list-style:none; } .recShop summary::-webkit-details-marker{ display:none; } .recShop summary span{ flex:1; min-width:0; } .recShop summary b{ display:block; font-size:15.5px; color:#1E1033; overflow-wrap:anywhere; } .recShop summary small{ display:block; font-size:12.5px; color:#5F5876; margin-top:2px; } .recShop summary strong{ font-size:18px; color:#0F5F31; white-space:nowrap; } .recShop summary::after{ content:'▾'; color:#5B21B6; font-size:18px; } .recShop[open] summary::after{ content:'▴'; }
+.recCsv{ width:100%; min-height:48px; margin-top:4px; border:none; border-radius:13px; background:#1E1033; color:#fff; font-size:14.5px; font-weight:800; font-family:inherit; cursor:pointer; }
 </style>
 </head>
 <body data-apage="dashboard">
@@ -1187,7 +1190,7 @@ let allDepartments = [];
 let allReviews = [];
 let allWarehouseInventory = [];
 let allShipments = [];
-let allSettlements = [];
+let allSettlements = [], settlementsComplete = true;
 let allCoupons = [];
 
 document.getElementById('orderSearchInput').addEventListener('input', renderOrders);
@@ -2247,6 +2250,11 @@ allOrders = await orderRes.json();
 allOrderItems = orderItemsRes.ok ? await orderItemsRes.json() : [];
 allShipments = shipmentsRes.ok ? await shipmentsRes.json() : [];
 allSettlements = settlementsRes.ok ? await settlementsRes.json() : [];
+settlementsComplete = settlementsRes.ok;
+// The database sends 1000 rows at a time: read the rest too, so totals are always complete
+for (let from = 1000; settlementsComplete && allSettlements.length === from; from += 1000) {
+try { const more = await fetch(SUPABASE_URL + '/rest/v1/vendor_settlements?select=*&order=id.desc&limit=1000&offset=' + from, { headers: { 'apikey': SUPABASE_KEY, 'Authorization': 'Bearer ' + authToken } }); if (more.ok) allSettlements = allSettlements.concat(await more.json()); else settlementsComplete = false; } catch (e) { settlementsComplete = false; }
+}
 allProductRelations = relationsRes.ok ? await relationsRes.json() : [];
 allProductEvents = eventsRes.ok ? await eventsRes.json() : [];
 allWarehouses = warehouseRes.ok ? await warehouseRes.json() : [];
@@ -2622,11 +2630,35 @@ function payoutDay(createdAt) {
   const d = new Date(new Date(createdAt).toLocaleDateString('en-CA', { timeZone: 'Asia/Kolkata' }) + 'T00:00:00Z'); d.setUTCDate(d.getUTCDate() + ((wd - d.getUTCDay() + 7) % 7)); return d.toISOString().slice(0, 10);
 }
 const settlementNo = function(s) { const o = allOrders.find(function(x) { return x.id === s.order_id; }); return s.prebooking_id ? 'Pre-booking ' + s.prebooking_id.slice(0, 8) : (o && o.order_number) || 'Order ' + (s.order_id || '').slice(0, 8); };
+const settlementDay = function(s) { return s.settled_at ? new Date(s.settled_at).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'Asia/Kolkata' }) : ''; };
+const settlementSum = function(rows, key) { return Math.round(rows.reduce(function(t, s) { return t + Number(s[key] || 0); }, 0) * 100) / 100; };
+// Everything ever paid, shop by shop, since the shop joined
+function payRecordHtml() {
+  const shops = {}; allSettlements.forEach(function(s) { if (s.status !== 'paid' && !(s.status === 'pending' && Number(s.payable_amount) > 0)) return; (shops[s.vendor_id] = shops[s.vendor_id] || { paid: [], due: [] })[s.status === 'paid' ? 'paid' : 'due'].push(s); });
+  const ids = Object.keys(shops).sort(function(a, b) { return settlementSum(shops[b].paid, 'payable_amount') - settlementSum(shops[a].paid, 'payable_amount'); });
+  const all = function(k) { return ids.reduce(function(t, id) { return t.concat(shops[id][k]); }, []); };
+  const head = '<h3 class="recHead">📒 Payment record of every vendor</h3>' + (settlementsComplete ? '' : '<div class="payNoBank"><b>The full record did not load.</b> Totals may be less than the real amount. Please open this page again.</div>');
+  if (!ids.length) return head + '<div class="empty-state">No vendor payment yet. Every payment you make is saved here.</div>';
+  return head + '<div class="recTotals"><div>Paid to all vendors so far<b>' + adminRs(settlementSum(all('paid'), 'payable_amount')) + '</b></div><div>Still to pay<b>' + adminRs(settlementSum(all('due'), 'payable_amount')) + '</b></div></div>' +
+    ids.map(function(id) {
+      const v = allVendors.find(function(x) { return x.id === id; }) || {}, paid = shops[id].paid.sort(function(a, b) { return String(b.settled_at).localeCompare(String(a.settled_at)); }), due = shops[id].due;
+      const sale = settlementSum(paid, 'sale_amount'), got = settlementSum(paid, 'payable_amount');
+      return '<details class="recShop"><summary><span><b>' + adminEsc(v.name || 'Vendor') + '</b><small>' + (paid.length ? paid.length + (paid.length === 1 ? ' order' : ' orders') + ' paid · last on ' + settlementDay(paid[0]) : 'Nothing paid yet') + '</small></span><strong>' + adminRs(got) + '</strong></summary>' +
+        '<div class="recSum"><div>Sale of paid orders<b>' + adminRs(sale) + '</b></div><div>Total cut<b>' + adminRs(Math.round((sale - got) * 100) / 100) + '</b></div><div>Paid to shop<b>' + adminRs(got) + '</b></div><div>Still to pay<b>' + adminRs(settlementSum(due, 'payable_amount')) + '</b></div></div>' +
+        paid.map(function(s) { return '<div class="payLine"><div><b>' + adminEsc(settlementNo(s)) + '</b><small>' + settlementDay(s) + (s.payout_ref ? ' · Transaction no. ' + adminEsc(s.payout_ref) : ' · no transaction number') + '</small></div><b>' + adminRs(s.payable_amount) + '</b></div>'; }).join('') + '</details>';
+    }).join('') + '<button type="button" class="recCsv" id="payRecordCsv">⬇ Download full record (CSV)</button>';
+}
+function downloadPayRecord() {
+  const cell = function(x) { let t = String(x == null ? '' : x); if (/^[=+\-@\t]/.test(t) && !/^-?[0-9.]+$/.test(t)) t = "'" + t; return '"' + t.replace(/"/g, '""') + '"'; };
+  const rows = [['Vendor', 'Order', 'Status', 'Paid on', 'Transaction no.', 'Sale', 'Commission', 'GST on commission', 'TCS', 'TDS', 'Delivery', 'Handling', 'Payment charge', 'Ads', 'Adjustment', 'Amount for shop']];
+  allSettlements.slice().sort(function(a, b) { return String(b.created_at).localeCompare(String(a.created_at)); }).forEach(function(s) { const v = allVendors.find(function(x) { return x.id === s.vendor_id; }) || {}; rows.push([v.name || 'Vendor', settlementNo(s), s.status === 'paid' ? 'Paid' : s.status === 'pending' ? 'To pay' : s.status, settlementDay(s), s.payout_ref, s.sale_amount, s.commission_amount, s.gst_on_commission, s.tcs_amount, s.tds_amount, s.delivery_charge, s.fulfillment_charge, s.gateway_fee, s.ads_charge, s.adjustment_amount, s.payable_amount]); });
+  const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob(['\ufeff' + rows.map(function(r) { return r.map(cell).join(','); }).join('\n')], { type: 'text/csv' })); a.download = 'graspion-vendor-payments.csv'; a.click();
+}
 function renderPayouts() {
   const list = document.getElementById('payoutList'), today = new Date().toLocaleDateString('en-CA', { timeZone: 'Asia/Kolkata' });
   document.getElementById('payoutEmpty').style.display = 'none';
   const nice = function(d) { return new Date(d + 'T00:00:00Z').toLocaleDateString('en-IN', { weekday: 'short', day: 'numeric', month: 'short', timeZone: 'UTC' }); };
-  const due = allSettlements.filter(function(s) { return s.status === 'pending' && Number(s.payable_amount) > 0; }), paid = allSettlements.filter(function(s) { return s.status === 'paid'; }).sort(function(a, b) { return String(b.settled_at).localeCompare(String(a.settled_at)); });
+  const due = allSettlements.filter(function(s) { return s.status === 'pending' && Number(s.payable_amount) > 0; });
   const shops = {}; due.forEach(function(s) { (shops[s.vendor_id] = shops[s.vendor_id] || []).push(s); });
   const cards = Object.keys(shops).map(function(vid) {
     const v = allVendors.find(function(x) { return x.id === vid; }) || {}, rows = shops[vid], sum = rows.reduce(function(t, s) { return t + Number(s.payable_amount); }, 0), day = rows.map(function(s) { return payoutDay(s.created_at); }).sort()[0], late = day < today;
@@ -2639,7 +2671,8 @@ function renderPayouts() {
       '<div class="payDo"><input class="form-input" inputmode="text" autocomplete="off" aria-label="Bank transaction number" placeholder="Bank transaction no. (UTR)" data-payref="' + vid + '"><button type="button" data-payshop="' + vid + '">Mark ' + adminRs(sum) + ' paid</button></div></div>';
   }).join('');
   list.innerHTML = '<p class="payHelp">First send the money from your bank app, then write the bank transaction number here. The shop sees it at once.</p>' + (cards || '<div class="empty-state">Nothing to pay right now. Orders come here when the 7-day return time ends.</div>') +
-    (paid.length ? '<details class="payPast"><summary>Already paid (' + paid.length + ')</summary>' + paid.slice(0, 100).map(function(s) { const v = allVendors.find(function(x) { return x.id === s.vendor_id; }) || {}; return '<div class="payLine"><div><b>' + adminEsc(v.name || 'Vendor') + ' · ' + adminEsc(settlementNo(s)) + '</b><small>' + (s.settled_at ? new Date(s.settled_at).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' }) : '') + (s.payout_ref ? ' · ' + adminEsc(s.payout_ref) : ' · no transaction number') + '</small></div><b>' + adminRs(s.payable_amount) + '</b></div>'; }).join('') + '</details>' : '');
+    payRecordHtml();
+  const recBtn = document.getElementById('payRecordCsv'); if (recBtn) recBtn.addEventListener('click', downloadPayRecord);
   list.querySelectorAll('[data-payshop]').forEach(function(btn) { btn.addEventListener('click', async function() {
     const vid = btn.getAttribute('data-payshop'), ref = list.querySelector('[data-payref="' + vid + '"]').value.trim(), rows = shops[vid], sum = rows.reduce(function(t, s) { return t + Number(s.payable_amount); }, 0), v = allVendors.find(function(x) { return x.id === vid; }) || {};
     if (ref.replace(/[^A-Za-z0-9]/g, '').length < 6) { alert('Please write the bank transaction number (UTR) first. You find it in your bank app after sending the money.'); return; }
