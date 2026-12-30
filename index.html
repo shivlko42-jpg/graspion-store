@@ -402,7 +402,7 @@ footer a { color:#9ca3af; text-decoration:none; margin:0 6px; }
 .pair-price { font-size:11px; font-weight:800; color:#7c3aed; margin-bottom:6px; }
 .pair-add-btn { width:100%; background:#ec4899; color:#fff; border:none; padding:6px; border-radius:8px; font-size:10.5px; font-weight:700; cursor:pointer; }
 body { padding-bottom:68px; }
-.bottom-nav { position:fixed; bottom:0; left:0; right:0; background:#fff; box-shadow:0 -2px 12px rgba(0,0,0,0.08); display:flex; justify-content:space-around; align-items:center; padding:8px 0 max(8px, env(safe-area-inset-bottom)); z-index:80; transform:translateZ(0); -webkit-transform:translateZ(0); backface-visibility:hidden; }
+.bottom-nav { position:fixed; bottom:0; left:0; right:0; background:#fff; border-top:1px solid #e5e7eb; box-shadow:0 -2px 12px rgba(0,0,0,0.08); display:flex; justify-content:space-around; align-items:center; padding:8px 0 max(8px, env(safe-area-inset-bottom)); z-index:80; transform:translateZ(0); -webkit-transform:translateZ(0); backface-visibility:hidden; }
 .bottom-nav.compact { padding:4px 0 max(4px, env(safe-area-inset-bottom)); }
 .bottom-nav.compact .bn-label { max-height:0; opacity:0; margin:0; overflow:hidden; }
 .bottom-nav.compact .bn-icon { font-size:22px; }
@@ -425,12 +425,16 @@ body { padding-bottom:68px; }
 .chatbot-input-row { display:flex; gap:8px; padding:10px; border-top:1px solid #f0eef7; background:#fff; }
 .chatbot-input-row input { flex:1; border:1.5px solid #e5e7eb; border-radius:20px; padding:9px 14px; font-size:12px; outline:none; }
 .chatbot-input-row button { background:#7c3aed; color:#fff; border:none; width:36px; height:36px; border-radius:50%; cursor:pointer; font-size:14px; }
-.bn-item { display:flex; flex-direction:column; align-items:center; gap:2px; cursor:pointer; color:#9ca3af; flex:1; padding:4px 0; position:relative; }
-.bn-item.active { color:#7c3aed; }
-.bn-icon { font-size:20px; position:relative; }
-.bn-label { font-size:10px; font-weight:700; max-height:14px; opacity:1; transition:max-height .2s, opacity .15s; }
-.bn-badge { position:absolute; top:-6px; right:-10px; background:#ec4899; color:#fff; font-size:9px; font-weight:900; width:16px; height:16px; border-radius:50%; display:flex; align-items:center; justify-content:center; }
+.bn-item { display:flex; flex-direction:column; align-items:center; gap:2px; cursor:pointer; color:#1f2937; flex:1; min-width:0; padding:2px 0; position:relative; }
+.bn-item.active { color:#6d28d9; }
+.bn-icon { font-size:21px; line-height:26px; padding:0 13px; border-radius:14px; position:relative; }
+.bn-item.active .bn-icon { background:#ede9fe; }
+#bnWishlist .bn-icon { font-weight:900; -webkit-text-stroke:.7px currentColor; }
+#bnWishlist .bn-badge { -webkit-text-stroke:0; }
+.bn-label { font-size:12px; line-height:16px; font-weight:800; white-space:nowrap; max-height:16px; opacity:1; transition:max-height .2s, opacity .15s; }
+.bn-badge { position:absolute; top:-5px; right:3px; background:#ec4899; color:#fff; font-size:9px; font-weight:900; width:16px; height:16px; border-radius:50%; display:flex; align-items:center; justify-content:center; }
 @keyframes bnCartBounce { 0%,100% { transform:scale(1); } 30% { transform:scale(1.35) rotate(-8deg); } 55% { transform:scale(0.95) rotate(5deg); } 75% { transform:scale(1.1); } }
+@media(max-width:345px){ .bn-label { font-size:10.5px; } }
 .bn-cart-bounce { animation:bnCartBounce .5s ease; }
 @media(min-width:900px){ .bottom-nav{ display:none; } body{ padding-bottom:0; } }
 /* Tablet range (roughly 700-900px): still gets the mobile bottom-nav (that
@@ -5015,6 +5019,17 @@ document.querySelectorAll('.bn-item').forEach(function(el){ el.classList.remove(
 const el = document.getElementById(id);
 if (el) el.classList.add('active');
 }
+// When the cart / wishlist / account panel is closed, the highlight goes back to Home
+(function() {
+  const panels = { bnCart: ['cartDrawer'], bnWishlist: ['wishlistModal', 'accountModal'], bnAccount: ['accountModal', 'myOrdersModal'] };
+  const isOpen = function(id) { const e = document.getElementById(id); return !!e && (id === 'cartDrawer' ? e.classList.contains('open') : getComputedStyle(e).display !== 'none'); };
+  const check = function() {
+    const act = document.querySelector('.bn-item.active'); const list = act && panels[act.id];
+    if (list && !list.some(isOpen)) setBottomNavActive('bnHome');
+  };
+  const obs = new MutationObserver(check);
+  ['cartDrawer', 'wishlistModal', 'accountModal', 'myOrdersModal'].forEach(function(id) { const e = document.getElementById(id); if (e) obs.observe(e, { attributes: true, attributeFilter: ['class', 'style'] }); });
+})();
 document.getElementById('bnHome').addEventListener('click', function(){
 setBottomNavActive('bnHome');
 activeCategoryId = null;
