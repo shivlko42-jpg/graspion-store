@@ -700,6 +700,19 @@ instead of staying stuck at mobile's 2 columns. */
 #bnWishlist .bn-icon{ -webkit-text-stroke:0; } .bn-icon{ padding-top:2px; padding-bottom:2px; } .nav-search-row .ic{ width:20px; height:20px; }
 .bh-tag{ display:flex; align-items:center; gap:7px; box-sizing:border-box; max-width:calc(100% - 24px); right:auto; } .bh-tag i{ font-style:normal; min-width:0; overflow:hidden; text-overflow:ellipsis; } .bh-tag span{ flex:0 0 auto; margin-left:0; }
 @media (max-width:999px){ .bh-tag{ max-width:calc(100% - 14px); } }
+/* App install messages */
+#installStrip{ display:flex; align-items:center; gap:11px; background:#1E1033; color:#fff; padding:10px 6px 10px 14px; } #installStrip[hidden], .installEntry[hidden]{ display:none; }
+#installStrip img, .insSheet img, .insOrder img{ border-radius:22%; flex:0 0 auto; display:block; } #installStrip > div{ flex:1; min-width:0; } #installStrip b{ display:block; font-size:14px; } #installStrip span{ display:block; font-size:12px; color:#D9CFF0; margin-top:1px; }
+#installStripBtn{ background:#fff; color:#4C1D95; border:none; border-radius:12px; min-height:44px; padding:0 18px; font-size:14px; font-weight:800; font-family:inherit; cursor:pointer; } #installStripClose{ background:none; border:none; color:#D9CFF0; width:44px; height:44px; font-size:16px; cursor:pointer; }
+@media(min-width:1000px){ #installStrip{ display:none; } }
+.insBack{ position:fixed; inset:0; z-index:99990; background:rgba(20,8,40,.55); display:flex; align-items:flex-end; justify-content:center; } .insSheet{ outline:none; background:#fff; width:100%; max-width:480px; max-height:92vh; overflow-y:auto; border-radius:26px 26px 0 0; padding:24px 20px calc(14px + env(safe-area-inset-bottom,0px)); box-sizing:border-box; animation:insUp .25s ease-out; }
+@keyframes insUp{ from{ transform:translateY(40px); opacity:0; } } @media(prefers-reduced-motion:reduce){ .insSheet{ animation:none; } } @media(min-width:700px){ .insBack{ align-items:center; } .insSheet{ border-radius:26px; } }
+.insTop{ display:flex; gap:14px; align-items:center; margin-bottom:14px; } .insTop h2{ margin:0; font-size:21px; line-height:1.2; letter-spacing:-.4px; color:#1E1033; } .insTop p{ margin:4px 0 0; font-size:14px; line-height:1.45; color:#4A4060; }
+.insRow{ display:flex; gap:12px; align-items:center; padding:9px 0; font-size:15px; line-height:1.4; color:#2B1B45; } .insRow i{ font-style:normal; flex:0 0 36px; height:36px; border-radius:11px; background:#F1EAFE; color:#5B21B6; display:grid; place-items:center; font-size:16px; font-weight:800; }
+.insMain, .insAlt{ display:block; box-sizing:border-box; width:100%; border:none; border-radius:14px; font-family:inherit; cursor:pointer; text-align:center; text-decoration:none; } .insMain{ background:#5B21B6; color:#fff; min-height:54px; padding:0 14px; font-size:16px; font-weight:800; margin-top:14px; } a.insMain{ line-height:54px; } .insAlt{ background:none; color:#4A4060; min-height:46px; font-size:14.5px; font-weight:700; margin-top:4px; }
+.insSheet input{ width:100%; box-sizing:border-box; min-height:52px; border:1.5px solid #CDBDEB; border-radius:14px; padding:0 14px; font-size:18px; font-family:inherit; color:#1E1033; } .insErr{ color:#A3221F; font-size:13.5px; min-height:18px; margin-top:6px; }
+.insOrder{ border:1.5px solid #D9C9F7; border-radius:20px; padding:16px; margin-top:18px; text-align:left; } .insOrder .insTop{ margin:0; } .insOrder .insTop b{ display:block; font-size:16.5px; line-height:1.25; color:#1E1033; } .insOrder .insTop span{ display:block; font-size:13.5px; line-height:1.4; color:#4A4060; margin-top:3px; } .success-box .insOrder button{ width:100%; margin:14px 0 0; background:#5B21B6; padding:0 14px; border-radius:14px; }
+.installEntry{ display:block; width:100%; flex:0 0 auto; background:#F1EAFE; color:#4C1D95; border:none; border-radius:12px; min-height:46px; font-size:14px; font-weight:800; font-family:inherit; cursor:pointer; margin:8px 0; }
 </style>
 </head>
 <body>
@@ -743,6 +756,7 @@ document.addEventListener('DOMContentLoaded', function() {
 </div>
 </div>
 
+<div id="installStrip" hidden><img src="icon-customer.png" alt="" width="40" height="40"><div><b>Graspion App</b><span id="installStripText">Free. No Play Store needed</span></div><button type="button" id="installStripBtn">Install</button><button type="button" id="installStripClose" aria-label="Close">✕</button></div>
 <header>
 <div class="nav">
 <a href="index.html" style="text-decoration:none; flex:0 0 auto;"><div data-graspion-logo="text" data-size="24"></div></a>
@@ -996,6 +1010,7 @@ Continue with Google
 <p style="font-size:11px; color:#5F5876; margin-top:10px; text-align:center;"><span id="resendOtpLink" style="color:#7c3aed; text-decoration:underline; cursor:pointer; font-weight:700;">Resend code</span> · <span id="changeEmailLink" style="color:#5F5876; text-decoration:underline; cursor:pointer;">Change email</span></p>
 </div>
 
+<button type="button" class="installEntry" hidden>📲 Install the Graspion app</button>
 <button id="closeAccountBtn" style="width:100%; background:none; border:none; color:#5F5876; padding:8px; margin-top:6px; cursor:pointer;">Cancel</button>
 </div>
 </div>
@@ -1039,6 +1054,7 @@ Continue with Google
 <button id="closeMyOrdersBtn" style="background:#f3f1f8; border:none; padding:7px 12px; border-radius:8px; font-size:11px; cursor:pointer;">✕</button>
 </div>
 </div>
+<button type="button" class="installEntry" hidden>📲 Install the Graspion app</button>
 <div style="display:flex; gap:8px; margin-bottom:12px;">
 <button id="ordersTabRecent" data-orderstab="recent" style="flex:1; background:#7c3aed; color:#fff; border:none; padding:9px; border-radius:10px; font-size:12px; font-weight:700; cursor:pointer;">Recent</button>
 <button id="ordersTabHistory" data-orderstab="history" style="flex:1; background:#f3f1f8; color:#6b7280; border:none; padding:9px; border-radius:10px; font-size:12px; font-weight:700; cursor:pointer;">History</button>
@@ -1278,15 +1294,16 @@ const isIOSDevice = /iphone|ipad|ipod/i.test(navigator.userAgent);
 window.addEventListener('beforeinstallprompt', function(e) {
   e.preventDefault();
   deferredInstallPrompt = e;
+  if (document.readyState !== 'loading') { showInstallStrip(); refreshInstallEntries(); }
 });
 window.addEventListener('appinstalled', function() {
-  fetch(SUPABASE_URL + '/rest/v1/app_install_events', {
-    method: 'POST',
-    headers: { 'apikey': SUPABASE_KEY, 'Content-Type': 'application/json' },
-    body: JSON.stringify({ customer_id: currentCustomer ? currentCustomer.id : null, platform: navigator.userAgent.match(/android/i) ? 'android' : (isIOSDevice ? 'ios' : 'desktop') })
-  }).catch(function() {});
-  const banner = document.getElementById('installNudgeBanner');
-  if (banner) banner.remove();
+  deferredInstallPrompt = null;
+  let source = 'browser';
+  try { const c = JSON.parse(localStorage.getItem('graspion_install_click') || 'null'); if (c && Date.now() - c.at < 10 * 60 * 1000) source = c.from; } catch (e) {}
+  installStore('graspion_app_installed', '1');
+  installLog(source);
+  if (typeof gtag === 'function') gtag('event', 'app_install', { source: source });
+  closeInstallSheet(); hideInstallStrip(); refreshInstallEntries();
   setTimeout(subscribeToPushNotifications, 2000);
 });
 
@@ -1318,37 +1335,132 @@ async function subscribeToPushNotifications() {
     });
   } catch (e) { /* permission denied or unsupported — offers/campaigns just won't reach this device, everything else still works */ }
 }
-let lastInstallNudgeAt = 0;
-function maybeShowInstallNudge() {
-  if (isStandaloneApp) return; // already installed, don't nag
-  if (!deferredInstallPrompt && !isIOSDevice) return; // Chrome hasn't offered the prompt yet, nothing to trigger
-  if (Date.now() - lastInstallNudgeAt < 60000) return; // don't show more than once a minute
-  if (localStorage.getItem('graspion_install_dismissed_at') && (Date.now() - Number(localStorage.getItem('graspion_install_dismissed_at'))) < 24 * 60 * 60 * 1000) return; // respect a dismissal for 24h
-  lastInstallNudgeAt = Date.now();
-  if (document.getElementById('installNudgeBanner')) return;
-  const banner = document.createElement('div');
-  banner.id = 'installNudgeBanner';
-  banner.style.cssText = 'position:fixed; bottom:70px; left:16px; right:16px; z-index:600; background:#1e1b3a; color:#fff; padding:14px 16px; border-radius:16px; box-shadow:0 10px 30px rgba(0,0,0,0.35); display:flex; align-items:center; gap:12px;';
-  banner.innerHTML = '<div style="width:42px; height:42px; border-radius:12px; overflow:hidden; flex-shrink:0;"><img src="icon-customer.png" style="width:100%; height:100%; object-fit:cover;"></div>' +
-    '<div style="flex:1; min-width:0;"><div style="font-size:12.5px; font-weight:800;">Get the Graspion App</div><div style="font-size:10.5px; color:#5F5876;">' + (isIOSDevice ? 'Tap Share → Add to Home Screen' : 'Faster, works offline, one tap to open') + '</div></div>' +
-    (isIOSDevice ? '' : '<button id="installNudgeBtn" style="background:linear-gradient(90deg,#7c3aed,#ec4899); color:#fff; border:none; padding:9px 16px; border-radius:10px; font-size:11.5px; font-weight:800; cursor:pointer; flex-shrink:0;">Install</button>') +
-    '<button id="installNudgeCloseBtn" style="background:none; border:none; color:#5F5876; font-size:16px; cursor:pointer; flex-shrink:0; padding:0 4px;">✕</button>';
-  document.body.appendChild(banner);
-  if (!isIOSDevice) {
-    document.getElementById('installNudgeBtn').addEventListener('click', async function() {
-      if (!deferredInstallPrompt) return;
-      deferredInstallPrompt.prompt();
-      await deferredInstallPrompt.userChoice;
-      deferredInstallPrompt = null;
-      banner.remove();
-    });
-  }
-  document.getElementById('installNudgeCloseBtn').addEventListener('click', function() {
-    localStorage.setItem('graspion_install_dismissed_at', Date.now().toString());
-    banner.remove();
-  });
-  setTimeout(function() { const b = document.getElementById('installNudgeBanner'); if (b) b.remove(); }, 12000);
+// ===================== APP INSTALL MESSAGES =====================
+// Three moments: a strip on top of the home page, one card when a second product is opened,
+// and a card after an order. Closing the strip or the card keeps it away for 7 days.
+const installWeek = 7 * 24 * 60 * 60 * 1000;
+// Facebook, Instagram and similar apps open links in their own small browser, which cannot install apps
+const isInAppBrowser = /FBAN|FBAV|FB_IAB|Instagram|Line\/|Snapchat|Pinterest|LinkedInApp/i.test(navigator.userAgent);
+const isAndroidDevice = /android/i.test(navigator.userAgent);
+function installStore(key, value) { try { if (value === undefined) return localStorage.getItem(key); localStorage.setItem(key, value); } catch (e) {} return null; }
+function installClosedRecently(key) { const t = Number(installStore(key) || 0); return t > 0 && Date.now() - t < installWeek; }
+function canOfferInstall() { return !isStandaloneApp && !!(deferredInstallPrompt || isIOSDevice || (isInAppBrowser && isAndroidDevice)); }
+function installDeviceKey() {
+  let k = installStore('graspion_device_key');
+  if (!k) { k = window.crypto && crypto.randomUUID ? crypto.randomUUID() : 'd-' + Date.now().toString(36) + '-' + Math.random().toString(36).slice(2) + Math.random().toString(36).slice(2); installStore('graspion_device_key', k); }
+  return k;
 }
+function installLog(source) {
+  return fetch(SUPABASE_URL + '/rest/v1/rpc/app_install_log', {
+    method: 'POST',
+    headers: { 'apikey': SUPABASE_KEY, 'Authorization': 'Bearer ' + (currentCustomer && authToken ? authToken : SUPABASE_KEY), 'Content-Type': 'application/json' },
+    body: JSON.stringify({ p_device: installDeviceKey(), p_platform: isAndroidDevice ? 'android' : (isIOSDevice ? 'ios' : 'desktop'), p_source: source })
+  }).then(function(r) { return r.ok; }).catch(function() { return false; });
+}
+function closeInstallSheet() { const b = document.getElementById('installSheet'); if (b) { b.remove(); document.removeEventListener('keydown', installSheetEsc); } }
+function installSheetEsc(e) { if (e.key === 'Escape') { const c = document.querySelector('#installSheet [data-insclose]'); if (c) c.click(); } }
+// html is always our own fixed text, never customer input
+function openInstallSheet(title, text, html, onClose) {
+  closeInstallSheet();
+  const b = document.createElement('div'); b.id = 'installSheet'; b.className = 'insBack';
+  b.innerHTML = '<div class="insSheet" role="dialog" aria-modal="true" aria-labelledby="installSheetTitle"><div class="insTop"><img src="icon-customer.png" alt="" width="58" height="58"><div><h2 id="installSheetTitle">' + title + '</h2><p>' + text + '</p></div></div>' + html + '</div>';
+  document.body.appendChild(b);
+  const close = function() { closeInstallSheet(); if (onClose) onClose(); };
+  b.addEventListener('click', function(e) { if (e.target === b) close(); });
+  b.querySelectorAll('[data-insclose]').forEach(function(x) { x.addEventListener('click', close); });
+  document.addEventListener('keydown', installSheetEsc);
+  const f = b.querySelector('.insSheet'); f.tabIndex = -1; f.focus({ preventScroll: true });
+  return b;
+}
+window.addEventListener('popstate', closeInstallSheet);
+const insRow = function(a, t) { return '<div class="insRow"><i>' + a + '</i><span>' + t + '</span></div>'; };
+async function startAppInstall(from) {
+  installStore('graspion_install_click', JSON.stringify({ from: from, at: Date.now() }));
+  if (typeof gtag === 'function') gtag('event', 'app_install_click', { source: from });
+  if (deferredInstallPrompt) {
+    const p = deferredInstallPrompt; deferredInstallPrompt = null; // the browser allows each prompt only once
+    closeInstallSheet();
+    try { p.prompt(); const c = await p.userChoice; if (c && c.outcome === 'accepted') installStore('graspion_app_installed', '1'); else installStore('graspion_install_dismissed_at', String(Date.now())); } catch (e) {}
+    hideInstallStrip(); refreshInstallEntries();
+    return;
+  }
+  const done = '<button type="button" class="insMain" data-insclose>OK</button>';
+  if (isInAppBrowser && isAndroidDevice) {
+    openInstallSheet('Open in Chrome first', 'The app can be installed from Chrome.', '<a class="insMain" href="intent://' + location.host + location.pathname + location.search + '#Intent;scheme=https;package=com.android.chrome;end">Open in Chrome</a><button type="button" class="insAlt" data-insclose>Not now</button>');
+  } else if (isIOSDevice) {
+    openInstallSheet('Add Graspion to your iPhone', 'It takes a few seconds.', (isInAppBrowser ? insRow('1', 'Tap <b>⋯</b> and choose <b>Open in Safari</b>') : '') + insRow(isInAppBrowser ? '2' : '1', 'Tap the <b>Share</b> button of the browser') + insRow(isInAppBrowser ? '3' : '2', 'Choose <b>Add to Home Screen</b>') + insRow(isInAppBrowser ? '4' : '3', 'Tap <b>Add</b>') + done);
+  } else {
+    openInstallSheet('Install the Graspion app', 'Use your browser menu.', insRow('1', 'Tap the browser menu <b>⋮</b>') + insRow('2', 'Choose <b>Install app</b> or <b>Add to Home screen</b>') + insRow('✓', 'Already installed? Open Graspion from your phone screen') + done);
+  }
+}
+function hideInstallStrip() { const e = document.getElementById('installStrip'); if (e) e.hidden = true; }
+function showInstallStrip() {
+  const e = document.getElementById('installStrip'); if (!e) return;
+  e.hidden = !canOfferInstall() || installClosedRecently('graspion_strip_closed_at') || (isIOSDevice && installStore('graspion_app_installed') === '1');
+}
+function refreshInstallEntries() { document.querySelectorAll('.installEntry').forEach(function(b) { b.hidden = isStandaloneApp; }); }
+const installSeen = new Set();
+function maybeShowInstallSheet(productId) {
+  installSeen.add(productId);
+  if (installSeen.size < 2 || !canOfferInstall() || window.innerWidth >= 1000 || installClosedRecently('graspion_install_dismissed_at')) return;
+  setTimeout(function() {
+    const open = function(id) { const e = document.getElementById(id); return e && (e.classList.contains('open') || (e.style.display && e.style.display !== 'none')); };
+    if (!canOfferInstall() || document.getElementById('installSheet') || installClosedRecently('graspion_install_dismissed_at')) return;
+    if (!open('productDetailModal') || ['cartDrawer', 'checkoutOverlay', 'accountModal', 'pinModal'].some(open) || /^(INPUT|TEXTAREA|SELECT)$/.test((document.activeElement || {}).tagName || '')) { return; }
+    installStore('graspion_install_dismissed_at', String(Date.now())); // comes by itself once in 7 days
+    openInstallSheet('Shop faster in the app', 'Free. Installs in a few seconds', insRow('⚡', 'Opens with one tap from your phone') + insRow('📦', 'See all your orders in one place') + insRow('🏷️', 'Get new offers as they start') + '<button type="button" class="insMain" id="installSheetBtn">Install free app</button><button type="button" class="insAlt" data-insclose>Continue on website</button>');
+    document.getElementById('installSheetBtn').addEventListener('click', function() { startAppInstall('sheet'); });
+  }, 2500);
+}
+function installOrderCardHtml() {
+  if (!canOfferInstall()) return '';
+  return '<div class="insOrder"><div class="insTop"><img src="icon-customer.png" alt="" width="52" height="52"><div><b>Track this order in the app</b><span>Open it any time from your phone screen</span></div></div><button type="button" class="insMain" id="installOrderBtn">Install free app</button></div>';
+}
+// ---- Inside the installed app: invite to log in, so orders and offers reach the right person
+function installAfterLogin() {
+  if (!currentCustomer) return;
+  if (document.getElementById('appWelcomeGoogle')) closeInstallSheet();
+  if ((isStandaloneApp || installStore('graspion_app_installed') === '1') && installStore('graspion_install_linked') !== '1') installLog(isStandaloneApp ? 'app_open' : 'browser').then(function(ok) { if (ok) installStore('graspion_install_linked', '1'); });
+  if (isStandaloneApp && !currentCustomer.phone && !installClosedRecently('graspion_phone_asked_at')) setTimeout(askCustomerPhone, 1500);
+}
+function askCustomerPhone() {
+  if (!currentCustomer || currentCustomer.phone || document.getElementById('installSheet')) return;
+  if (['checkoutOverlay', 'accountModal', 'cartDrawer'].some(function(id) { const e = document.getElementById(id); return e && (e.classList.contains('open') || (e.style.display && e.style.display !== 'none')); })) return;
+  const b = openInstallSheet('Add your mobile number', 'We use it for your orders and delivery.', '<input id="insMobile" type="tel" inputmode="numeric" autocomplete="tel" maxlength="16" placeholder="10-digit mobile number" aria-label="Mobile number"><div class="insErr" id="insMobileErr" role="alert"></div><button type="button" class="insMain" id="insMobileSave">Save</button><button type="button" class="insAlt" data-insclose>Not now</button>', function() { installStore('graspion_phone_asked_at', String(Date.now())); });
+  const save = document.getElementById('insMobileSave'), err = document.getElementById('insMobileErr');
+  save.addEventListener('click', async function() {
+    const n = document.getElementById('insMobile').value.replace(/[^0-9]/g, '').replace(/^(?:91|0)(?=[6-9][0-9]{9}$)/, '');
+    if (!/^[6-9][0-9]{9}$/.test(n)) { err.textContent = 'Please enter a correct 10-digit mobile number.'; return; }
+    err.textContent = ''; save.disabled = true; save.textContent = 'Saving…';
+    try {
+      const r = await fetch(SUPABASE_URL + '/rest/v1/customers?id=eq.' + currentCustomer.id, { method: 'PATCH', headers: { 'apikey': SUPABASE_KEY, 'Authorization': 'Bearer ' + authToken, 'Content-Type': 'application/json', 'Prefer': 'return=representation' }, body: JSON.stringify({ phone: n }) });
+      const d = r.ok ? await r.json() : [];
+      if (!d[0]) throw new Error('not saved');
+      currentCustomer.phone = n; closeInstallSheet();
+    } catch (e) { err.textContent = 'Not saved. Please check your internet and try again.'; save.disabled = false; save.textContent = 'Save'; }
+  });
+}
+async function appWelcome(tries) {
+  if (typeof supaAuth === 'undefined' || !supaAuth) { if (tries > 0) setTimeout(function() { appWelcome(tries - 1); }, 700); return; }
+  try { const s = await supaAuth.auth.getSession(); if (s.data && s.data.session) return; } catch (e) { return; }
+  if (currentCustomer || installClosedRecently('graspion_welcome_closed_at') || document.getElementById('installSheet')) return;
+  const pin = document.getElementById('pinModal');
+  if (pin && pin.style.display !== 'none') { if (tries > 0) setTimeout(function() { appWelcome(tries - 1); }, 2500); return; }
+  const closed = function() { installStore('graspion_welcome_closed_at', String(Date.now())); };
+  openInstallSheet('Welcome to the Graspion app', 'Log in once to see your orders here.', insRow('📦', 'Track and cancel orders easily') + insRow('🏠', 'Your address is saved for next time') + '<button type="button" class="insMain" id="appWelcomeGoogle">Continue with Google</button><button type="button" class="insAlt" id="appWelcomeEmail">Use email</button><button type="button" class="insAlt" data-insclose>Skip for now</button>', closed);
+  document.getElementById('appWelcomeGoogle').addEventListener('click', function() { closed(); closeInstallSheet(); document.getElementById('googleLoginBtn').click(); });
+  document.getElementById('appWelcomeEmail').addEventListener('click', function() { closed(); closeInstallSheet(); resetAccountModal(); document.getElementById('accountModal').style.display = 'flex'; });
+}
+document.addEventListener('DOMContentLoaded', function() {
+  document.getElementById('installStripBtn').addEventListener('click', function() { startAppInstall('strip'); });
+  document.getElementById('installStripClose').addEventListener('click', function() { installStore('graspion_strip_closed_at', String(Date.now())); hideInstallStrip(); });
+  document.querySelectorAll('.installEntry').forEach(function(b) { b.addEventListener('click', function() { startAppInstall('account'); }); });
+  showInstallStrip(); refreshInstallEntries();
+  if (isStandaloneApp) {
+    if (installStore('graspion_app_opened') !== '1') installLog('app_open').then(function(ok) { if (ok) installStore('graspion_app_opened', '1'); });
+    setTimeout(function() { appWelcome(12); }, 2500);
+  }
+});
 
 let cart = {};
 restoreCartFromLocalStorage();
@@ -3031,7 +3143,8 @@ wrap.innerHTML = '<div class="success-box"><div class="tick">✅</div><h2>' + gr
 '<div id="coSuccessOrderNo" style="font-size:13px; color:#1e1b3a; margin:0 0 10px;"></div>' +
 (currentCustomer ? '<div style="font-size:12px; color:#4b5563; margin-bottom:14px;">Track or cancel anytime from <b>Account → My Orders</b>.</div>'
   : '<div style="background:#eff6ff; color:#1e3a8a; border-radius:12px; padding:12px; font-size:12px; line-height:1.5; margin:0 0 14px; text-align:left;">📍 To track or cancel, tap <b>Track Order</b> (bottom of the page) and enter your order number and mobile number.<br>Or <span id="coSuccessLogin" style="color:#7c3aed; text-decoration:underline; cursor:pointer; font-weight:800;">login with the same email</span> — this order will appear in My Orders.</div>') +
-'<button id="closeSuccessBtn">' + graspionT('continueShopping') + '</button></div>';
+'<button id="closeSuccessBtn">' + graspionT('continueShopping') + '</button>' + installOrderCardHtml() + '</div>';
+if (document.getElementById('installOrderBtn')) document.getElementById('installOrderBtn').addEventListener('click', function() { startAppInstall('order'); });
 showSuccessOrderNumbers();
 if (document.getElementById('coSuccessLogin')) document.getElementById('coSuccessLogin').addEventListener('click', function() { document.getElementById('closeSuccessBtn').click(); resetAccountModal(); document.getElementById('accountModal').style.display = 'flex'; });
 document.getElementById('closeSuccessBtn').addEventListener('click', function() { cart = {}; cartQuotes = {}; saveCartQuotes(); customerInfo = { name:'', phone:'', email:'', address:'', city:'', pincode:'' }; appliedCoupon = null; couponMessage = ''; giftWrapSelected = false; refreshAll(); closeCheckout(); });
@@ -5217,7 +5330,7 @@ recentIds = recentIds.slice(0, 12);
 localStorage.setItem('graspion_recently_viewed', JSON.stringify(recentIds));
 } catch (e) {}
 if (typeof gtag === 'function') { gtag('event', 'view_item', { currency: 'INR', value: p.price, items: [{ item_id: p.id, item_name: p.name, price: p.price }] }); }
-setTimeout(maybeShowInstallNudge, 1200); // slight delay so it doesn't fight with the product modal opening
+maybeShowInstallSheet(productId);
 
 // SEO: update the tab title and inject Product structured data while this
 // product is open, so search engines that execute JS can pick up rich
@@ -6014,6 +6127,7 @@ async function updateHeroForLocation(pin, cityName) {
 // ===== Easy login at checkout + guest order tracking (Dec 2026) =====
 var graspionClaimDone = false;
 function graspionAfterLogin() {
+  installAfterLogin();
   if (!graspionClaimDone && authToken) {
     graspionClaimDone = true;
     // Orders placed earlier without login, with this same (verified) email, move into My Orders.

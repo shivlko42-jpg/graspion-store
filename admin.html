@@ -272,6 +272,7 @@ td { padding:9px 6px; border-bottom:1px solid #f7f6fb; font-weight:600; }
 .payDo{ display:flex; gap:10px; flex-wrap:wrap; margin-top:4px; } .payDo input{ flex:1 1 210px; } .payDo button{ flex:1 1 190px; min-height:48px; border:none; border-radius:13px; background:#0F5F31; color:#fff; font-size:15px; font-weight:800; font-family:inherit; cursor:pointer; } .payDo button:disabled{ background:#D9D4E5; color:#5F5876; cursor:not-allowed; } .recHead{ margin:26px 0 12px; padding-top:22px; border-top:1px solid #E4DBF6; }
 .recTotals, .recSum{ display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:10px; margin-bottom:12px; } .recTotals > div, .recSum > div{ background:#F6F2FE; border-radius:14px; padding:12px 14px; font-size:12.5px; color:#4A4060; } .recTotals b{ display:block; margin-top:3px; font-size:21px; letter-spacing:-.4px; color:#1E1033; } .recSum b{ display:block; margin-top:2px; font-size:16px; color:#1E1033; } @media(min-width:900px){ .recSum{ grid-template-columns:repeat(4,minmax(0,1fr)); } }
 .recShop{ border:1.5px solid #E4DBF6; border-radius:16px; padding:0 16px; margin-bottom:10px; } .recShop[open]{ padding-bottom:6px; } .recShop summary{ display:flex; justify-content:space-between; align-items:center; gap:12px; padding:14px 0; cursor:pointer; list-style:none; } .recShop summary::-webkit-details-marker{ display:none; } .recShop summary span{ flex:1; min-width:0; } .recShop summary b{ display:block; font-size:15.5px; color:#1E1033; overflow-wrap:anywhere; } .recShop summary small{ display:block; font-size:12.5px; color:#5F5876; margin-top:2px; } .recShop summary strong{ font-size:18px; color:#0F5F31; white-space:nowrap; } .recShop summary::after{ content:'▾'; color:#5B21B6; font-size:18px; } .recShop[open] summary::after{ content:'▴'; }
+.instFrom{ display:flex; flex-wrap:wrap; gap:8px; padding-bottom:12px; } .instFrom span{ background:#F6F2FE; border-radius:99px; padding:7px 12px; font-size:12.5px; color:#4A4060; } .payLine small{ overflow-wrap:anywhere; } .payLine small a{ color:#5B21B6; font-weight:700; }
 .recCsv{ width:100%; min-height:48px; margin-top:4px; border:none; border-radius:13px; background:#1E1033; color:#fff; font-size:14.5px; font-weight:800; font-family:inherit; cursor:pointer; }
 </style>
 </head>
@@ -436,6 +437,7 @@ Continue with Google
 <div style="flex:1; background:linear-gradient(135deg,#1e1b3a,#7c3aed); color:#fff; border-radius:12px; padding:12px;"><div style="font-size:20px; font-weight:900;" id="totalInstallsCount">0</div><div style="font-size:10px; opacity:0.85;">📲 Total App Installs</div></div>
 <div style="flex:1; background:#f0fdf4; border-radius:12px; padding:12px;"><div style="font-size:20px; font-weight:900; color:#15803d;" id="weekInstallsCount">0</div><div style="font-size:10px; color:#15803d;">This Week</div></div>
 </div>
+<div id="installReport"></div>
 <div id="smartInsightsList" style="margin-top:10px; display:flex; flex-direction:column; gap:8px;"></div>
 </div>
 
@@ -1604,14 +1606,17 @@ return '<div style="border:1px solid #f0eef7; border-radius:10px; padding:10px; 
 } catch (err) { document.getElementById('erpUpdatesEmpty').style.display = 'block'; }
 }
 async function loadInstallStats() {
+const box = document.getElementById('installReport');
 try {
-const res = await fetch(SUPABASE_URL + '/rest/v1/app_install_events?app=eq.graspion&select=installed_at', { headers: { 'apikey': SUPABASE_KEY, 'Authorization': 'Bearer ' + authToken } });
-const events = res.ok ? await res.json() : [];
-document.getElementById('totalInstallsCount').textContent = events.length;
-const weekAgo = Date.now() - 7 * 24 * 60 * 60 * 1000;
-const thisWeek = events.filter(function(e) { return new Date(e.installed_at).getTime() > weekAgo; }).length;
-document.getElementById('weekInstallsCount').textContent = thisWeek;
-} catch (err) { /* stats are a nice-to-have, fail silently */ }
+const res = await fetch(SUPABASE_URL + '/rest/v1/rpc/app_install_report', { method: 'POST', headers: { 'apikey': SUPABASE_KEY, 'Authorization': 'Bearer ' + authToken, 'Content-Type': 'application/json' }, body: '{}' });
+if (!res.ok) throw new Error('not loaded');
+const d = await res.json(), from = { strip: 'Home page strip', sheet: 'Product page card', order: 'After an order', account: 'Account page', browser: 'Browser menu', app_open: 'iPhone or added by hand', old: 'Before 31 Dec 2026' }, phone = { android: 'Android', ios: 'iPhone', desktop: 'Computer' };
+document.getElementById('totalInstallsCount').textContent = d.total;
+document.getElementById('weekInstallsCount').textContent = d.week;
+box.innerHTML = '<details class="recShop"><summary><span><b>Who installed the app</b><small>' + d.known + ' of ' + d.total + ' have logged in, so their name is known</small></span></summary>' +
+'<div class="instFrom">' + d.sources.map(function(s) { return '<span>' + (from[s.source] || 'Other') + ' <b>' + Number(s.n) + '</b></span>'; }).join('') + '</div>' +
+d.people.map(function(p) { const tel = String(p.phone || '').replace(/[^0-9+]/g, ''); return '<div class="payLine"><div><b>' + (p.name || p.email || p.phone ? adminEsc(p.name || 'Customer') : 'Not logged in yet') + '</b><small>' + (tel ? '<a href="tel:' + tel + '">' + adminEsc(p.phone) + '</a>' : '') + (tel && p.email ? ' · ' : '') + adminEsc(p.email || '') + (tel || p.email ? '<br>' : '') + (from[p.source || 'old'] || 'Other') + (phone[p.platform] ? ' · ' + phone[p.platform] : '') + '</small></div><b>' + new Date(p.installed_at).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', timeZone: 'Asia/Kolkata' }) + '</b></div>'; }).join('') + '</details>';
+} catch (err) { box.innerHTML = '<div style="font-size:13px; color:#4A4060;">App install list did not load. Please open this page again.</div>'; }
 }
 let currentReportPeriod = 'quarterly';
 async function loadBusinessReport(period) {
