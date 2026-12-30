@@ -438,6 +438,7 @@ Continue with Google
 <div style="flex:1; background:#f0fdf4; border-radius:12px; padding:12px;"><div style="font-size:20px; font-weight:900; color:#15803d;" id="weekInstallsCount">0</div><div style="font-size:10px; color:#15803d;">This Week</div></div>
 </div>
 <div id="installReport"></div>
+<div id="offerList"></div>
 <div id="smartInsightsList" style="margin-top:10px; display:flex; flex-direction:column; gap:8px;"></div>
 </div>
 
@@ -1605,7 +1606,32 @@ return '<div style="border:1px solid #f0eef7; border-radius:10px; padding:10px; 
 }).join('');
 } catch (err) { document.getElementById('erpUpdatesEmpty').style.display = 'block'; }
 }
+// Customers who ticked "Send me offers on WhatsApp". Only these may get offers.
+async function loadOfferList() {
+const box = document.getElementById('offerList');
+try {
+let list = [];
+for (let from = 0; ; from += 1000) {
+const res = await fetch(SUPABASE_URL + '/rest/v1/customers?whatsapp_offers=eq.true&select=id,name,phone,whatsapp_offers_at,default_city&order=whatsapp_offers_at.desc,id&limit=1000&offset=' + from, { headers: { 'apikey': SUPABASE_KEY, 'Authorization': 'Bearer ' + authToken } });
+if (!res.ok) throw new Error('not loaded');
+const part = await res.json(); list = list.concat(part); if (part.length < 1000) break;
+}
+const wa = function(p) { const n = String(p || '').replace(/[^0-9]/g, '').replace(/^0(?=[6-9][0-9]{9}$)/, ''); return /^[6-9][0-9]{9}$/.test(n) ? '91' + n : /^91[6-9][0-9]{9}$/.test(n) ? n : ''; };
+const day = function(t) { return t ? new Date(t).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'Asia/Kolkata' }) : ''; };
+const ready = list.filter(function(c) { return wa(c.phone); });
+box.innerHTML = '<details class="recShop"><summary><span><b>WhatsApp offers: who said yes</b><small>' + (list.length ? list.length + (list.length === 1 ? ' customer' : ' customers') + '. Send offers only to them' : 'Nobody yet. Send offers only to people who say yes') + '</small></span></summary>' +
+list.slice(0, 200).map(function(c) { const n = wa(c.phone); return '<div class="payLine"><div><b>' + adminEsc(c.name || 'Customer') + '</b><small>' + (n ? '<a href="https://wa.me/' + n + '" target="_blank" rel="noopener">WhatsApp ' + adminEsc(c.phone) + '</a>' : 'No mobile number yet') + (c.default_city ? ' · ' + adminEsc(c.default_city) : '') + '</small></div><b>' + day(c.whatsapp_offers_at) + '</b></div>'; }).join('') +
+(list.length > 200 ? '<p class="payHelp" style="margin:10px 0;">The newest 200 are shown here. The download has all of them.</p>' : '') +
+(ready.length ? '<button type="button" class="recCsv" id="offerCsv" style="margin:10px 0;">⬇ Download numbers (CSV)</button>' : '') + '</details>';
+if (ready.length) document.getElementById('offerCsv').addEventListener('click', function() {
+const cell = function(x) { let t = String(x == null ? '' : x); if (/^[=+\-@\t]/.test(t)) t = "'" + t; return '"' + t.replace(/"/g, '""') + '"'; };
+const rows = [['Name', 'WhatsApp number', 'City', 'Said yes on']].concat(ready.map(function(c) { return [c.name, wa(c.phone), c.default_city, day(c.whatsapp_offers_at)]; }));
+const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob(['\ufeff' + rows.map(function(r) { return r.map(cell).join(','); }).join('\n')], { type: 'text/csv' })); a.download = 'graspion-whatsapp-offers.csv'; a.click();
+});
+} catch (err) { box.innerHTML = '<div style="font-size:13px; color:#4A4060;">WhatsApp offer list did not load. Please open this page again.</div>'; }
+}
 async function loadInstallStats() {
+loadOfferList();
 const box = document.getElementById('installReport');
 try {
 const res = await fetch(SUPABASE_URL + '/rest/v1/rpc/app_install_report', { method: 'POST', headers: { 'apikey': SUPABASE_KEY, 'Authorization': 'Bearer ' + authToken, 'Content-Type': 'application/json' }, body: '{}' });

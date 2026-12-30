@@ -701,6 +701,9 @@ instead of staying stuck at mobile's 2 columns. */
 .bh-tag{ display:flex; align-items:center; gap:7px; box-sizing:border-box; max-width:calc(100% - 24px); right:auto; } .bh-tag i{ font-style:normal; min-width:0; overflow:hidden; text-overflow:ellipsis; } .bh-tag span{ flex:0 0 auto; margin-left:0; }
 @media (max-width:999px){ .bh-tag{ max-width:calc(100% - 14px); } }
 /* App install messages */
+#areaBtn.needLoc{ background:#F1EAFE !important; box-shadow:inset 0 0 0 1.5px #5B21B6; }
+.waTick{ display:flex; gap:12px; align-items:center; min-height:48px; padding:8px 0; cursor:pointer; text-align:left; } .waTick input[type=checkbox]{ flex:0 0 24px; width:24px; height:24px; min-height:0; margin:0; padding:0; accent-color:#5B21B6; cursor:pointer; } .waTick span{ font-size:14.5px; font-weight:700; line-height:1.35; color:#1E1033; } .waTick small{ display:block; font-size:12.5px; font-weight:500; color:#4A4060; margin-top:2px; }
+.waSetting{ flex:0 0 auto; margin-top:auto; border-top:1px solid #EAE2F8; padding-top:12px; }
 #installStrip{ display:flex; align-items:center; gap:11px; background:#1E1033; color:#fff; padding:10px 6px 10px 14px; } #installStrip[hidden], .installEntry[hidden]{ display:none; }
 #installStrip img, .insSheet img, .insOrder img{ border-radius:22%; flex:0 0 auto; display:block; } #installStrip > div{ flex:1; min-width:0; } #installStrip b{ display:block; font-size:14px; } #installStrip span{ display:block; font-size:12px; color:#D9CFF0; margin-top:1px; }
 #installStripBtn{ background:#fff; color:#4C1D95; border:none; border-radius:12px; min-height:44px; padding:0 18px; font-size:14px; font-weight:800; font-family:inherit; cursor:pointer; } #installStripClose{ background:none; border:none; color:#D9CFF0; width:44px; height:44px; font-size:16px; cursor:pointer; }
@@ -1003,7 +1006,7 @@ Continue with Google
 <p style="font-size:11.5px; color:#4b5563; margin-bottom:10px;">Enter the code sent to <b id="otpSentEmail"></b></p>
 <input id="accOtp" type="text" inputmode="numeric" maxlength="10" placeholder="Enter code" style="width:100%; padding:11px; margin-bottom:8px; border:1.5px solid #f0eef7; border-radius:10px; text-align:center; font-size:18px; letter-spacing:4px; font-weight:700;">
 <div id="signupNameField" style="display:none;"><input id="accName" placeholder="Full name" style="width:100%; padding:11px; margin-bottom:8px; border:1.5px solid #f0eef7; border-radius:10px;"></div>
-<div id="signupPhoneField" style="display:none;"><input id="accPhone" placeholder="Phone number" style="width:100%; padding:11px; margin-bottom:8px; border:1.5px solid #f0eef7; border-radius:10px;"></div>
+<div id="signupPhoneField" style="display:none;"><input id="accPhone" placeholder="Phone number" style="width:100%; padding:11px; margin-bottom:8px; border:1.5px solid #f0eef7; border-radius:10px;"><label class="waTick"><input type="checkbox" id="accOffers"><span>Send me offers on WhatsApp <small>Optional. You can turn it off any time</small></span></label></div>
 <div id="signupPasswordField" style="display:none;"><input id="accNewPassword" type="password" placeholder="Create a password (optional, for quicker login next time)" style="width:100%; padding:11px; margin-bottom:8px; border:1.5px solid #f0eef7; border-radius:10px;"></div>
 <div id="otpError" style="color:#dc2626; font-size:11px; margin-bottom:8px;"></div>
 <button id="verifyOtpBtn" style="width:100%; background:linear-gradient(90deg,#7c3aed,#ec4899); color:#fff; border:none; padding:13px; border-radius:12px; font-weight:800; cursor:pointer;">Verify & Continue →</button>
@@ -1065,6 +1068,7 @@ Continue with Google
 <div id="myQuotesList" style="display:none; text-align:left;"></div>
 <div id="myPrebookingsList" style="display:none; text-align:left;"></div>
 <div class="empty-state" id="myOrdersEmpty" style="display:none;">No orders yet — go shopping!</div>
+<label class="waTick waSetting"><input type="checkbox" id="ordersOffers"><span>Send me offers on WhatsApp <small id="ordersOffersNote" role="status">You can turn it off any time</small></span></label>
 </div>
 </div>
 
@@ -1396,7 +1400,8 @@ async function startAppInstall(from) {
 function hideInstallStrip() { const e = document.getElementById('installStrip'); if (e) e.hidden = true; }
 function showInstallStrip() {
   const e = document.getElementById('installStrip'); if (!e) return;
-  e.hidden = !canOfferInstall() || installClosedRecently('graspion_strip_closed_at') || (isIOSDevice && installStore('graspion_app_installed') === '1');
+  // one message at a time: when the cart bar is showing, the app strip waits for another visit
+  e.hidden = !canOfferInstall() || Object.keys(cart).length > 0 || installClosedRecently('graspion_strip_closed_at') || (isIOSDevice && installStore('graspion_app_installed') === '1');
 }
 function refreshInstallEntries() { document.querySelectorAll('.installEntry').forEach(function(b) { b.hidden = isStandaloneApp; }); }
 const installSeen = new Set();
@@ -1426,26 +1431,49 @@ function installAfterLogin() {
 function askCustomerPhone() {
   if (!currentCustomer || currentCustomer.phone || document.getElementById('installSheet')) return;
   if (['checkoutOverlay', 'accountModal', 'cartDrawer'].some(function(id) { const e = document.getElementById(id); return e && (e.classList.contains('open') || (e.style.display && e.style.display !== 'none')); })) return;
-  const b = openInstallSheet('Add your mobile number', 'We use it for your orders and delivery.', '<input id="insMobile" type="tel" inputmode="numeric" autocomplete="tel" maxlength="16" placeholder="10-digit mobile number" aria-label="Mobile number"><div class="insErr" id="insMobileErr" role="alert"></div><button type="button" class="insMain" id="insMobileSave">Save</button><button type="button" class="insAlt" data-insclose>Not now</button>', function() { installStore('graspion_phone_asked_at', String(Date.now())); });
+  const b = openInstallSheet('Add your mobile number', 'We use it for your orders and delivery.', '<input id="insMobile" type="tel" inputmode="numeric" autocomplete="tel" maxlength="16" placeholder="10-digit mobile number" aria-label="Mobile number"><label class="waTick"><input type="checkbox" id="insOffers"' + (currentCustomer.whatsapp_offers ? ' checked' : '') + '><span>Send me offers on WhatsApp <small>Optional. You can turn it off any time</small></span></label><div class="insErr" id="insMobileErr" role="alert"></div><button type="button" class="insMain" id="insMobileSave">Save</button><button type="button" class="insAlt" data-insclose>Not now</button>', function() { installStore('graspion_phone_asked_at', String(Date.now())); });
   const save = document.getElementById('insMobileSave'), err = document.getElementById('insMobileErr');
   save.addEventListener('click', async function() {
     const n = document.getElementById('insMobile').value.replace(/[^0-9]/g, '').replace(/^(?:91|0)(?=[6-9][0-9]{9}$)/, '');
     if (!/^[6-9][0-9]{9}$/.test(n)) { err.textContent = 'Please enter a correct 10-digit mobile number.'; return; }
+    const offers = document.getElementById('insOffers').checked;
     err.textContent = ''; save.disabled = true; save.textContent = 'Saving…';
     try {
-      const r = await fetch(SUPABASE_URL + '/rest/v1/customers?id=eq.' + currentCustomer.id, { method: 'PATCH', headers: { 'apikey': SUPABASE_KEY, 'Authorization': 'Bearer ' + authToken, 'Content-Type': 'application/json', 'Prefer': 'return=representation' }, body: JSON.stringify({ phone: n }) });
+      const r = await fetch(SUPABASE_URL + '/rest/v1/customers?id=eq.' + currentCustomer.id, { method: 'PATCH', headers: { 'apikey': SUPABASE_KEY, 'Authorization': 'Bearer ' + authToken, 'Content-Type': 'application/json', 'Prefer': 'return=representation' }, body: JSON.stringify({ phone: n, whatsapp_offers: offers }) });
       const d = r.ok ? await r.json() : [];
       if (!d[0]) throw new Error('not saved');
-      currentCustomer.phone = n; closeInstallSheet();
+      currentCustomer.phone = n; currentCustomer.whatsapp_offers = offers; showOffersChoice(); closeInstallSheet();
     } catch (e) { err.textContent = 'Not saved. Please check your internet and try again.'; save.disabled = false; save.textContent = 'Save'; }
   });
 }
+// WhatsApp offers: off unless the customer ticks it, and can be changed in My Orders any time
+function showOffersChoice() {
+  const box = document.getElementById('ordersOffers'); if (!box) return;
+  box.checked = !!(currentCustomer && currentCustomer.whatsapp_offers);
+  document.getElementById('ordersOffersNote').textContent = 'You can turn it off any time';
+}
+document.addEventListener('DOMContentLoaded', function() {
+  const box = document.getElementById('ordersOffers'), note = document.getElementById('ordersOffersNote');
+  box.addEventListener('change', async function() {
+    if (!currentCustomer) { box.checked = false; return; }
+    const want = box.checked; box.disabled = true; note.textContent = 'Saving…';
+    try {
+      const r = await fetch(SUPABASE_URL + '/rest/v1/customers?id=eq.' + currentCustomer.id, { method: 'PATCH', headers: { 'apikey': SUPABASE_KEY, 'Authorization': 'Bearer ' + authToken, 'Content-Type': 'application/json', 'Prefer': 'return=representation' }, body: JSON.stringify({ whatsapp_offers: want }) });
+      const d = r.ok ? await r.json() : [];
+      if (!d[0]) throw new Error('not saved');
+      currentCustomer.whatsapp_offers = want;
+      note.textContent = want ? 'Saved. We will send offers on WhatsApp' : 'Saved. No more offers on WhatsApp';
+      if (want && !currentCustomer.phone) askCustomerPhone();
+    } catch (e) { box.checked = !want; note.textContent = 'Not saved. Please check your internet and try again'; }
+    box.disabled = false;
+  });
+});
 async function appWelcome(tries) {
   if (typeof supaAuth === 'undefined' || !supaAuth) { if (tries > 0) setTimeout(function() { appWelcome(tries - 1); }, 700); return; }
   try { const s = await supaAuth.auth.getSession(); if (s.data && s.data.session) return; } catch (e) { return; }
   if (currentCustomer || installClosedRecently('graspion_welcome_closed_at') || document.getElementById('installSheet')) return;
   const pin = document.getElementById('pinModal');
-  if (pin && pin.style.display !== 'none') { if (tries > 0) setTimeout(function() { appWelcome(tries - 1); }, 2500); return; }
+  if ((pin && pin.style.display !== 'none') || document.getElementById('areaLabel').textContent.indexOf('Finding') === 0) { if (tries > 0) setTimeout(function() { appWelcome(tries - 1); }, 2500); return; }
   const closed = function() { installStore('graspion_welcome_closed_at', String(Date.now())); };
   openInstallSheet('Welcome to the Graspion app', 'Log in once to see your orders here.', insRow('📦', 'Track and cancel orders easily') + insRow('🏠', 'Your address is saved for next time') + '<button type="button" class="insMain" id="appWelcomeGoogle">Continue with Google</button><button type="button" class="insAlt" id="appWelcomeEmail">Use email</button><button type="button" class="insAlt" data-insclose>Skip for now</button>', closed);
   document.getElementById('appWelcomeGoogle').addEventListener('click', function() { closed(); closeInstallSheet(); document.getElementById('googleLoginBtn').click(); });
@@ -1478,6 +1506,14 @@ let giftWrapSelected = false;
 // area-only product (not pan-India), and the customer's pincode is in the shop's service area.
 let localQuotes = {};      // vendorId -> quote from local_delivery_quote()
 let localQuoteKey = '';
+// Map point of the delivery address. A phone's position is used only when it is inside the address pincode
+// and exact enough: an order sent to another address must never carry the customer's own position.
+function deliveryGeo() {
+  const g = graspionGeo(); if (!g || !g.lat || Number(g.acc) > 1000) return null;
+  const pin = deliveryPin();
+  return g.pin ? (g.pin === pin ? g : null) : (pin === selectedPin ? g : null);
+}
+function saveGeo(lat, lng, pin, acc) { const g = { lat: lat, lng: lng, pin: pin || null, acc: Math.round(acc || 0), at: Date.now() }; window.graspionGeoCache = g; try { localStorage.setItem('graspion_geo', JSON.stringify(g)); } catch (e) {} }
 function graspionGeo() { try { return window.graspionGeoCache || JSON.parse(localStorage.getItem('graspion_geo') || 'null'); } catch (e) { return null; } }
 function itemWeightKg(i) {
   const g = Number(i.variantWeightGrams) || parseFloat(String(i.shipping_weight || i.shippingWeight || '').replace(/[^0-9.]/g, '')) || 500;
@@ -1521,8 +1557,7 @@ function localVendorGroups(items) {
 }
 async function refreshLocalQuotes(force) {
   const groups = localCandidateGroups(cartItemsList());
-  const geo = graspionGeo();
-  const useGeo = geo && geo.lat && (!geo.pin || geo.pin === deliveryPin()) ? geo : null;
+  const useGeo = deliveryGeo();
   const weights = localVendorWeights(cartItemsList());
   const key = JSON.stringify([groups, weights, useGeo && [useGeo.lat, useGeo.lng], deliveryPin()]);
   if (!force && key === localQuoteKey) return;
@@ -1652,7 +1687,8 @@ if (!p) return;
 document.getElementById('pinInput').value = p.pincode === 'ALL' ? '' : p.pincode;
 searchQuery = p.name.toLowerCase();
 document.getElementById('searchInput').value = p.name;
-setArea(p.pincode === 'ALL' ? (selectedPin || '000000') : p.pincode);
+if (p.pincode !== 'ALL' || selectedPin) setArea(p.pincode === 'ALL' ? selectedPin : p.pincode);
+else { renderVendors(null); renderProducts(null); } // All-India product, area not known yet: do not invent one
 }
 function renderPinSuggestions(){
 const wrap = document.getElementById('pinSuggestions');
@@ -2579,7 +2615,7 @@ function updateViewCartBar(){
   const blocked = ['cartDrawer', 'checkoutOverlay'].some(function(id){ const el = document.getElementById(id); return el && el.classList.contains('open'); })
     || (document.getElementById('productDetailModal') && document.getElementById('productDetailModal').style.display === 'flex');
   if (!qty || blocked) { bar.style.display = 'none'; return; }
-  bar.innerHTML = '<span>🛒 ' + qty + ' item' + (qty > 1 ? 's' : '') + ' · ₹' + Math.round(total).toLocaleString('en-IN') + '</span><span>View Cart →</span>';
+  bar.innerHTML = '<span>🛒 ' + (cartReminderUntil > Date.now() ? 'You left ' : '') + qty + ' item' + (qty > 1 ? 's' : '') + ' · ₹' + Math.round(total).toLocaleString('en-IN') + '</span><span>View Cart →</span>';
   bar.style.display = 'flex';
 }
 setInterval(updateViewCartBar, 800);
@@ -2626,6 +2662,7 @@ async function mergeServerCart() {
     persistCart();
   } catch (e) { /* best-effort — local cart still works fine on its own */ }
 }
+var cartReminderUntil = 0;
 function checkAbandonedCartReminder() {
   const itemCount = Object.keys(cart).length;
   const totalQty = Object.values(cart).reduce(function(s, q) { return s + (Number(q) || 0); }, 0);
@@ -2635,17 +2672,8 @@ function checkAbandonedCartReminder() {
   localStorage.setItem('graspion_cart_last_active', Date.now().toString());
   // Only nudge if they've been away a while (30 min+) — not on every single reload
   if (hoursSince < 0.5) return;
-  const banner = document.createElement('div');
-  banner.id = 'abandonedCartBanner';
-  banner.style.cssText = 'position:fixed; bottom:70px; left:16px; right:16px; z-index:500; background:linear-gradient(90deg,#7c3aed,#ec4899); color:#fff; padding:12px 16px; border-radius:14px; box-shadow:0 8px 24px rgba(0,0,0,0.2); display:flex; align-items:center; justify-content:space-between; gap:10px;';
-  banner.innerHTML = '<div style="font-size:12.5px; font-weight:700;">🛒 You left ' + totalQty + ' item' + (totalQty > 1 ? 's' : '') + ' in your cart!</div><button id="abandonedCartViewBtn" style="background:#fff; color:#7c3aed; border:none; padding:7px 14px; border-radius:8px; font-size:11.5px; font-weight:800; cursor:pointer; flex-shrink:0;">View Cart</button>';
-  document.body.appendChild(banner);
-  document.getElementById('abandonedCartViewBtn').addEventListener('click', function() {
-    banner.remove();
-    document.getElementById('cartDrawer').classList.add('open');
-    document.getElementById('drawerOverlay').classList.add('open');
-  });
-  setTimeout(function() { const b = document.getElementById('abandonedCartBanner'); if (b) b.remove(); }, 10000);
+  cartReminderUntil = Date.now() + 10000; // the cart bar itself says it, so there is only one message
+  updateViewCartBar();
 }
 document.getElementById('cartOpenBtn').addEventListener('click', function(){ document.getElementById('cartDrawer').classList.add('open'); document.getElementById('drawerOverlay').classList.add('open'); });
 function closeDrawer(){ document.getElementById('cartDrawer').classList.remove('open'); document.getElementById('drawerOverlay').classList.remove('open'); }
@@ -2736,7 +2764,7 @@ const orderId = (window.crypto && crypto.randomUUID) ? crypto.randomUUID() : 'xx
 const orderRes = await fetch(SUPABASE_URL + '/rest/v1/orders', {
 method: 'POST',
 headers: { 'apikey': SUPABASE_KEY, 'Authorization': 'Bearer ' + SUPABASE_KEY, 'Content-Type': 'application/json' },
-body: JSON.stringify(Object.assign({}, (window.graspionAttribution ? window.graspionAttribution() : {}), { id: orderId, customer_name: customerInfo.name, customer_phone: customerInfo.phone, customer_email: (currentCustomer && currentCustomer.email) || customerInfo.email || null, customer_id: currentCustomer ? currentCustomer.id : null, vendor_id: vendorId, total_amount: vTotal, shipping_charge: vDelivery, delivery_weight_kg: Math.round((localVendorWeights(vendorItems)[vendorId] || 0) * 100) / 100 || null, customer_lat: (graspionGeo() && (!graspionGeo().pin || graspionGeo().pin === selectedPin)) ? graspionGeo().lat : null, customer_lng: (graspionGeo() && (!graspionGeo().pin || graspionGeo().pin === selectedPin)) ? graspionGeo().lng : null, discount_amount: t.itemTotal > 0 ? Math.round(t.discount * vItems / t.itemTotal * 100) / 100 : 0, status: 'pending', payment_status: paymentStatus, payment_method: selectedPayMethod, cancel_fee_rule: cancelFeeRule(), pincode: customerInfo.pincode, address: customerInfo.address + ', ' + customerInfo.city, customer_address: customerInfo.address + ', ' + customerInfo.city, delivery_type: isInstantZone ? 'instant' : 'standard', warehouse_id: isInstantZone ? selectedWarehouseId : null, sales_channel: 'website', coupon_code: (vi === 0 && appliedCoupon) ? appliedCoupon.code : null, gift_wrap: vWrap > 0, gift_wrap_charge: vWrap, bundle_id: (vi === 0 && activeBundle) ? activeBundle.id : null, bundle_savings: vi === 0 ? t.bundleSavings : 0, delivery_state: (areaData[customerInfo.pincode] || areaData[selectedPin]) ? (areaData[customerInfo.pincode] || areaData[selectedPin]).state : null, order_group_id: groupId, suborder_index: vi + 1, suborder_count: vendorIds.length }))
+body: JSON.stringify(Object.assign({}, (window.graspionAttribution ? window.graspionAttribution() : {}), { id: orderId, customer_name: customerInfo.name, customer_phone: customerInfo.phone, customer_email: (currentCustomer && currentCustomer.email) || customerInfo.email || null, customer_id: currentCustomer ? currentCustomer.id : null, vendor_id: vendorId, total_amount: vTotal, shipping_charge: vDelivery, delivery_weight_kg: Math.round((localVendorWeights(vendorItems)[vendorId] || 0) * 100) / 100 || null, customer_lat: deliveryGeo() ? deliveryGeo().lat : null, customer_lng: deliveryGeo() ? deliveryGeo().lng : null, discount_amount: t.itemTotal > 0 ? Math.round(t.discount * vItems / t.itemTotal * 100) / 100 : 0, status: 'pending', payment_status: paymentStatus, payment_method: selectedPayMethod, cancel_fee_rule: cancelFeeRule(), pincode: customerInfo.pincode, address: customerInfo.address + ', ' + customerInfo.city, customer_address: customerInfo.address + ', ' + customerInfo.city, delivery_type: isInstantZone ? 'instant' : 'standard', warehouse_id: isInstantZone ? selectedWarehouseId : null, sales_channel: 'website', coupon_code: (vi === 0 && appliedCoupon) ? appliedCoupon.code : null, gift_wrap: vWrap > 0, gift_wrap_charge: vWrap, bundle_id: (vi === 0 && activeBundle) ? activeBundle.id : null, bundle_savings: vi === 0 ? t.bundleSavings : 0, delivery_state: (areaData[customerInfo.pincode] || areaData[selectedPin]) ? (areaData[customerInfo.pincode] || areaData[selectedPin]).state : null, order_group_id: groupId, suborder_index: vi + 1, suborder_count: vendorIds.length }))
 });
 if (!orderRes.ok) {
 const orderErr = await orderRes.text();
@@ -2869,10 +2897,15 @@ refreshLocalQuotes(false);
   window.graspionCheckoutGeoTried = true;
   navigator.permissions.query({ name: 'geolocation' }).then(function(st) {
     if (st.state !== 'granted') return;
-    navigator.geolocation.getCurrentPosition(function(pos) {
-      try { window.graspionGeoCache = { lat: pos.coords.latitude, lng: pos.coords.longitude, pin: deliveryPin(), at: Date.now() }; localStorage.setItem('graspion_geo', JSON.stringify(window.graspionGeoCache)); } catch (e) {}
-      refreshLocalQuotes(true);
-    }, function() {}, { enableHighAccuracy: true, timeout: 12000, maximumAge: 300000 });
+    bestPosition(async function(pos) {
+      const lat = pos.coords.latitude, lng = pos.coords.longitude, old = graspionGeo();
+      // still in the same place as before: same pincode. Otherwise ask the map which pincode this is.
+      let pin = old && old.pin && haversineKm(lat, lng, old.lat, old.lng) < 0.3 ? old.pin : null;
+      if (!pin) { try { const m = await (await fetch('https://nominatim.openstreetmap.org/reverse?format=json&lat=' + lat + '&lon=' + lng)).json(); pin = await resolvePincodeSmart(m.address || {}, lat, lng); } catch (e) {} }
+      if (!pin) return;
+      saveGeo(lat, lng, pin, pos.coords.accuracy);
+      refreshLocalQuotes(false);
+    }, function() {});
   }).catch(function() {});
 })();
 const t = cartTotals();
@@ -2963,7 +2996,7 @@ if (document.getElementById('coGiftWrap')) { document.getElementById('coGiftWrap
 if (document.getElementById('coExactLocBtn')) { document.getElementById('coExactLocBtn').addEventListener('click', function() {
   const b = this; b.textContent = '⏳ Getting your location...';
   navigator.geolocation.getCurrentPosition(function(pos) {
-    try { window.graspionGeoCache = { lat: pos.coords.latitude, lng: pos.coords.longitude, pin: selectedPin, at: Date.now() }; localStorage.setItem('graspion_geo', JSON.stringify(window.graspionGeoCache)); } catch (e) {}
+    saveGeo(pos.coords.latitude, pos.coords.longitude, selectedPin, pos.coords.accuracy);
     refreshLocalQuotes(true);
   }, function() { b.textContent = '📍 Location not available — charge is an estimate'; }, { enableHighAccuracy: true, timeout: 15000, maximumAge: 60000 });
 }); }
@@ -3008,6 +3041,7 @@ customerInfo.city = document.getElementById('coCity').value.trim();
 customerInfo.pincode = document.getElementById('coPincode').value.trim();
 customerInfo.state = document.getElementById('coState').value;
 if (!customerInfo.name || !customerInfo.phone || !customerInfo.address) { alert(graspionT('requiredFields')); return; }
+if (!/^[1-9][0-9]{5}$/.test(customerInfo.pincode)) { alert('Please enter the correct 6-digit pincode of the delivery address.'); document.getElementById('coPincode').focus(); return; }
 // New/edited address, logged in, and they didn't uncheck "save this" — add
 // it to their address book so it shows up as a Ship To option next time.
 const saveAddrEl = document.getElementById('coSaveAddr');
@@ -3166,11 +3200,14 @@ else { checkoutStep = 'payment'; renderCheckout(); }
 });
 }
 }
-async function setArea(pin, resolvedWarehouseId){
+async function setArea(pin, resolvedWarehouseId, keepView){
 selectedPin = pin;
+document.getElementById('areaBtn').classList.remove('needLoc');
+if (!keepView) {
 selectedVendorId = 'all';
 activeCategoryId = null;
 activeSubcategoryId = null;
+} else if (selectedVendorId !== 'all' && !productPool.some(function(p) { return p.vendorId === selectedVendorId && (p.pincode === 'ALL' || p.pincode === pin); })) { selectedVendorId = 'all'; }
 if (resolvedWarehouseId !== undefined) {
 // caller (e.g. GPS radius match) already resolved this explicitly
 selectedWarehouseId = resolvedWarehouseId;
@@ -3213,7 +3250,7 @@ renderVendors(pin);
 renderProducts(pin);
 renderCartDrawer();
 const deepLinkVendorId = new URLSearchParams(window.location.search).get('vendor');
-if (deepLinkVendorId && vendors.some(function(v){ return v.id === deepLinkVendorId; })) {
+if (!keepView && deepLinkVendorId && vendors.some(function(v){ return v.id === deepLinkVendorId; })) {
 selectedVendorId = deepLinkVendorId;
 renderVendors(pin);
 renderProducts(pin);
@@ -3229,6 +3266,7 @@ const val = document.getElementById('pinInput').value.trim();
 const errEl = document.getElementById('pinError');
 if(!/^\d{6}$/.test(val)){ errEl.textContent = graspionT('invalidPincode'); return; }
 errEl.textContent = '';
+try { localStorage.setItem('graspion_pin_manual', '1'); } catch (e) {} // typed by the customer: never changed by itself
 setArea(val);
 });
 document.getElementById('areaBtn').addEventListener('click', function(){ document.getElementById('pinModal').style.display = 'flex'; });
@@ -3289,13 +3327,29 @@ async function resolvePincodeSmart(addr, lat, lng) {
   }
   return null;
 }
-function locationToast(msg) {
-  const t = document.createElement('div');
-  t.textContent = msg;
-  t.style.cssText = 'position:fixed; left:50%; bottom:84px; transform:translateX(-50%); background:#1f2937; color:#fff; padding:10px 16px; border-radius:12px; font-size:13px; font-weight:700; z-index:9999; box-shadow:0 6px 20px rgba(0,0,0,0.25); max-width:88%; text-align:center;';
-  document.body.appendChild(t);
-  setTimeout(function() { t.remove(); }, 3500);
+// Phones give a rough position first and a better one a moment later. Take the best of the first seconds.
+function bestPosition(ok, fail, wait) {
+  let best = null, done = false, id = null, t1 = null, t2 = null;
+  const end = function(err) {
+    if (done) return; done = true;
+    clearTimeout(t1); clearTimeout(t2); if (id !== null) navigator.geolocation.clearWatch(id);
+    if (best) ok(best); else fail(err || { code: 3, PERMISSION_DENIED: 1, POSITION_UNAVAILABLE: 2, TIMEOUT: 3 });
+  };
+  id = navigator.geolocation.watchPosition(function(pos) {
+    if (done) return;
+    if (!best || pos.coords.accuracy < best.coords.accuracy) best = pos;
+    if (best.coords.accuracy <= 40) end();
+    else if (!t1) t1 = setTimeout(end, wait || 7000);
+  }, function(err) { if (err.code === 1 || !best) end(err); }, { enableHighAccuracy: true, timeout: 18000, maximumAge: 0 });
+  if (done) navigator.geolocation.clearWatch(id);
+  t2 = setTimeout(end, 60000);
 }
+function areaNotFound() {
+  if (selectedPin) return;
+  document.getElementById('areaLabel').textContent = 'Select location ▾';
+  document.getElementById('areaBtn').classList.add('needLoc');
+}
+function pinIsManual() { try { return localStorage.getItem('graspion_pin_manual') === '1'; } catch (e) { return false; } }
 function detectLocation(isAutoTriggered, opts) {
 opts = opts || {};
 const btn = opts.silent ? null : document.getElementById('detectLocationBtn');
@@ -3303,11 +3357,20 @@ const errEl = document.getElementById('pinError');
 if (!navigator.geolocation) { if (!isAutoTriggered) errEl.textContent = 'Location detection is not supported on this device'; return; }
 if (btn) btn.textContent = '⏳ Detecting your location...';
 if (!opts.silent) errEl.textContent = '';
-navigator.geolocation.getCurrentPosition(async function(pos) {
+const gotPosition = async function(pos) {
 try {
+const acc = Number(pos.coords.accuracy) || 0;
+if (isAutoTriggered) {
+  const co = document.getElementById('checkoutOverlay'), last = graspionGeo();
+  if (pinIsManual() || (co && co.classList.contains('open'))) return;
+  if (acc > 5000) { if (opts.refine) detectLocation(true, { refined: true }); else areaNotFound(); return; } // could be another town
+  if (opts.silent) {
+    if (acc > 300) return; // too rough to move the customer to another area
+    if (last && last.pin && last.pin === selectedPin && haversineKm(pos.coords.latitude, pos.coords.longitude, last.lat, last.lng) * 1000 < Math.max(150, acc)) { saveGeo(pos.coords.latitude, pos.coords.longitude, last.pin, acc); return; }
+  }
+}
 if (!dataLoaded) { await loadDataFromDatabase(); }  // need warehouses loaded before we can match
 const lat = pos.coords.latitude, lng = pos.coords.longitude;
-try { window.graspionGeoCache = { lat: lat, lng: lng, pin: null, at: Date.now() }; localStorage.setItem('graspion_geo', JSON.stringify(window.graspionGeoCache)); } catch (e) {}
 
 // Step 1: is the customer inside a dark store's service radius? -> instant delivery zone
 const nearestWarehouse = findNearestWarehouse(lat, lng);
@@ -3318,7 +3381,10 @@ const res = await fetch('https://nominatim.openstreetmap.org/reverse?format=json
 const data = await res.json();
 const addr = data.address || {};
 const detectedPincode = await resolvePincodeSmart(addr, lat, lng);
-try { const g = { lat: lat, lng: lng, pin: nearestWarehouse ? (detectedPincode || nearestWarehouse.pincode) : detectedPincode, at: Date.now() }; window.graspionGeoCache = g; localStorage.setItem('graspion_geo', JSON.stringify(g)); } catch (e) {}
+if (isAutoTriggered && (pinIsManual() || document.getElementById('checkoutOverlay').classList.contains('open'))) return; // the customer moved on meanwhile
+const foundPin = nearestWarehouse ? (detectedPincode || nearestWarehouse.pincode) : detectedPincode;
+if (foundPin) saveGeo(lat, lng, foundPin, acc);
+if (!isAutoTriggered && foundPin) { try { localStorage.removeItem('graspion_pin_manual'); } catch (e) {} }
 const localityName = addr.suburb || addr.neighbourhood || addr.city_district || addr.road || 'Your Area';
 const cityName = addr.city || addr.town || addr.village || addr.state_district || '';
 const streetPart = [addr.house_number, addr.road].filter(Boolean).join(' ');
@@ -3331,25 +3397,23 @@ if (!pin) { if (!isAutoTriggered) errEl.textContent = 'We found your area but no
 document.getElementById('pinInput').value = pin;
 areaData[pin] = { city: cityName, area: localityName, fullAddress: fullAddress, state: addr.state || null, eta: siteSettings.instant_delivery_minutes + ' mins' };
 if (opts.silent && opts.previousPin === pin) { /* same area, nothing to change */ }
-else { setArea(pin, nearestWarehouse.id); /* silent update: header area name changes, no popup */ }
+else { setArea(pin, nearestWarehouse.id, !!opts.silent); /* silent update: header area name changes, no popup */ }
 } else if (detectedPincode && detectedPincode.length === 6) {
 // No nearby dark store — customer still served via pan-India marketplace vendors
 document.getElementById('pinInput').value = detectedPincode;
 areaData[detectedPincode] = { city: cityName, area: localityName, fullAddress: fullAddress, state: addr.state || null, eta: siteSettings.standard_delivery_days_min + '-' + siteSettings.standard_delivery_days_max + ' days' };
 if (opts.silent && opts.previousPin === detectedPincode) { /* same area */ }
-else { setArea(detectedPincode, null); /* silent update: header area name changes, no popup */ }
+else { setArea(detectedPincode, null, !!opts.silent); /* silent update: header area name changes, no popup */ }
 } else if (!isAutoTriggered) {
 errEl.textContent = 'Could not detect a valid location. Please enter your pincode manually.';
-}
-} catch (err) { if (!isAutoTriggered) errEl.textContent = 'Location lookup failed. Please enter your pincode manually.'; }
-if (btn) btn.textContent = '📍 Use My Current Location';
-}, function(geoError) {
+} else areaNotFound();
+if (opts.refine && acc > 60) detectLocation(true, { silent: true, previousPin: selectedPin }); // shown fast, now make it exact
+} catch (err) { if (!isAutoTriggered) errEl.textContent = 'Location lookup failed. Please enter your pincode manually.'; else areaNotFound(); }
+finally { if (btn) btn.textContent = '📍 Use My Current Location'; }
+};
+const noPosition = function(geoError) {
 // Permission refused on the automatic check: stop saying "Finding your area…" right away
-if (isAutoTriggered && geoError.code === geoError.PERMISSION_DENIED && !selectedPin) {
-  const al = document.getElementById('areaLabel'); if (al) al.textContent = 'Select location ▾';
-  if (!opts.silent) locationToast('📍 Tap "Select location" and enter your pincode for local shops');
-  return;
-}
+if (isAutoTriggered && (geoError.code === geoError.PERMISSION_DENIED || opts.retried)) { if (btn) btn.textContent = '📍 Use My Current Location'; areaNotFound(); return; }
 // Automatic mode: GPS-quality fix can time out indoors — retry once with network/Wi-Fi location
 if (isAutoTriggered && !opts.retried && geoError.code !== geoError.PERMISSION_DENIED) {
   opts.retried = true; opts.lowAccuracy = true;
@@ -3368,7 +3432,9 @@ errEl.textContent = 'Location request timed out. Please try again, or enter your
 }
 }
 if (btn) btn.textContent = '📍 Use My Current Location';
-}, opts.lowAccuracy ? { enableHighAccuracy: false, timeout: 10000, maximumAge: 600000 } : { enableHighAccuracy: true, timeout: 15000, maximumAge: opts.silent ? 300000 : 0 });
+};
+if (opts.lowAccuracy) navigator.geolocation.getCurrentPosition(gotPosition, noPosition, { enableHighAccuracy: false, timeout: 10000, maximumAge: 300000 });
+else bestPosition(gotPosition, noPosition);
 }
 document.getElementById('detectLocationBtn').addEventListener('click', function() { detectLocation(false); });
 
@@ -3389,13 +3455,13 @@ try { localStorage.setItem('graspion_auto_location', autoLocationEnabled ? 'on' 
 }
 try {
 const savedPin = localStorage.getItem('graspion_saved_pin');
-if (savedPin) {
+if (savedPin && savedPin !== '000000') {
 const savedWarehouse = localStorage.getItem('graspion_saved_warehouse') || null;
 setArea(savedPin, savedWarehouse);
 document.getElementById('pinModal').style.display = 'none';
 // Customer may have moved since last visit: if location permission is already granted,
 // quietly re-check in the background (no popup) and switch area only if it changed.
-if (autoLocationEnabled && navigator.permissions && navigator.permissions.query) {
+if (autoLocationEnabled && !pinIsManual() && navigator.permissions && navigator.permissions.query) {
   navigator.permissions.query({ name: 'geolocation' }).then(function(st) {
     if (st.state === 'granted') detectLocation(true, { silent: true, previousPin: savedPin });
   }).catch(function() {});
@@ -3406,28 +3472,38 @@ return;
 // No saved area yet: DON'T block the screen. Show all pan-India products straight away and
 // find the location quietly in the background; local shops appear as soon as it's known.
 try { renderVendors(null); renderProducts(null); } catch (e) {}
-const areaLabelEl = document.getElementById('areaLabel');
-if (autoLocationEnabled && navigator.geolocation) {
-  if (areaLabelEl) areaLabelEl.textContent = 'Finding your area…';
-  detectLocation(true, { lowAccuracy: true });
-  setTimeout(function() {
-    if (!selectedPin) {
-      if (areaLabelEl) areaLabelEl.textContent = 'Select location ▾';
-      locationToast('📍 Tap "Select location" to see local shops & delivery time');
-    }
-  }, 12000);
-} else {
-  locationToast('📍 Tap "Select location" to see local shops & delivery time');
-}
+if (!autoLocationEnabled || !navigator.geolocation) { areaNotFound(); return; }
+const find = function() {
+  document.getElementById('areaLabel').textContent = 'Finding your area…';
+  detectLocation(true, { lowAccuracy: true, refine: true });
+  setTimeout(areaNotFound, 15000);
+};
+// The phone asks the customer for permission once. We never bring that question back by ourselves for 30 days.
+const askOnce = function() {
+  let asked = 0; try { asked = Number(localStorage.getItem('graspion_geo_asked_at') || 0); } catch (e) {}
+  areaNotFound();
+  if (asked && Date.now() - asked < 30 * 24 * 60 * 60 * 1000) return;
+  let tries = 0;
+  (function wait() {
+    const busy = document.getElementById('installSheet') || document.visibilityState !== 'visible' || ['checkoutOverlay', 'cartDrawer'].some(function(id) { return document.getElementById(id).classList.contains('open'); }) || ['productDetailModal', 'pinModal', 'accountModal'].some(function(id) { const e = document.getElementById(id); return e && e.style.display && e.style.display !== 'none'; });
+    if (selectedPin) return;
+    if (busy) { if (++tries < 100) setTimeout(wait, 3000); return; }
+    try { localStorage.setItem('graspion_geo_asked_at', String(Date.now())); } catch (e) {}
+    find();
+  })();
+};
+if (navigator.permissions && navigator.permissions.query) navigator.permissions.query({ name: 'geolocation' }).then(function(st) { if (st.state === 'granted') find(); else if (st.state === 'denied') areaNotFound(); else setTimeout(askOnce, 2500); }).catch(function() { setTimeout(askOnce, 2500); });
+else setTimeout(askOnce, 2500);
 })();
 // Keep the area up to date while the site is in use: quietly re-check the location when the customer
 // comes back to the tab and every 10 minutes while it is open. Only if they already allowed location,
 // never during checkout (so the cart / delivery charge doesn't jump), and the area changes only when
-// the pincode really changed. Uses the phone's cheap network location, not continuous GPS (battery).
+// the pincode really changed. GPS runs only for a few seconds each time (battery).
 (function keepLocationFresh() {
   let lastCheck = Date.now();
   function refresh(force) {
     try { if (localStorage.getItem('graspion_auto_location') === 'off') return; } catch (e) {}
+    if (pinIsManual()) return;
     if (document.visibilityState !== 'visible') return;
     const co = document.getElementById('checkoutOverlay');
     if (co && co.classList.contains('open')) return;
@@ -3436,7 +3512,7 @@ if (autoLocationEnabled && navigator.geolocation) {
     navigator.permissions.query({ name: 'geolocation' }).then(function(st) {
       if (st.state !== 'granted') return;
       lastCheck = Date.now();
-      detectLocation(true, { silent: true, previousPin: selectedPin, lowAccuracy: true });
+      detectLocation(true, { silent: true, previousPin: selectedPin });
     }).catch(function() {});
   }
   document.addEventListener('visibilitychange', function() { if (document.visibilityState === 'visible') refresh(false); });
@@ -4177,7 +4253,7 @@ document.getElementById('accEmail').value = '';
 document.getElementById('accOtp').value = '';
 document.getElementById('accOtp').style.display = 'block';
 document.getElementById('accName').value = '';
-document.getElementById('accPhone').value = '';
+document.getElementById('accPhone').value = ''; document.getElementById('accOffers').checked = false;
 document.getElementById('signupNameField').style.display = 'none';
 document.getElementById('signupPhoneField').style.display = 'none';
 document.getElementById('signupPasswordField').style.display = 'none';
@@ -4285,7 +4361,7 @@ const { data: sessionData } = await supaAuth.auth.getSession();
 await fetch(SUPABASE_URL + '/rest/v1/customers', {
 method: 'POST',
 headers: { 'apikey': SUPABASE_KEY, 'Authorization': 'Bearer ' + authToken, 'Content-Type': 'application/json' },
-body: JSON.stringify({ auth_user_id: sessionData.session.user.id, name: name, phone: phone, email: pendingOtpEmail })
+body: JSON.stringify({ auth_user_id: sessionData.session.user.id, name: name, phone: phone, email: pendingOtpEmail, whatsapp_offers: document.getElementById('accOffers').checked })
 });
 if (newPassword) {
 await supaAuth.auth.updateUser({ password: newPassword });
@@ -4348,6 +4424,7 @@ function orderRefundAmount(o) { return Math.round((Number(o.total_amount || 0) -
 function orderRefundNote(o) { return Number(o.cancel_fee) > 0 ? '<br><span style="color:#4b5563;">Paid ₹' + o.total_amount + ' − payment charge ₹' + o.cancel_fee + '</span>' : ''; }
 let myOrdersTab = 'recent';
 async function loadMyOrders(){
+showOffersChoice();
 const list = document.getElementById('myOrdersList');
 const empty = document.getElementById('myOrdersEmpty');
 list.innerHTML = '<div style="flex:1; display:flex; align-items:center; justify-content:center; min-height:260px; color:#5F5876; font-size:12px;">⏳ Loading your orders...</div>';
