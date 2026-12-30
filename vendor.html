@@ -28,7 +28,7 @@
   body { background:#f4f3f9; color:#1e1b3a; }
   .login-overlay { position:fixed; inset:0; background:linear-gradient(160deg,#1e1b3a,#4c1d95); z-index:300; display:flex; align-items:center; justify-content:center; padding:20px; }
   .login-box { background:#fff; border-radius:24px; padding:36px 28px; max-width:380px; width:100%; text-align:center; }
-  .login-sub { font-size:12px; color:#8b87a8; margin:10px 0 24px; }
+  .login-sub { font-size:12px; color:#5F5876; margin:10px 0 24px; }
   .login-btn { width:100%; background:linear-gradient(90deg,#7c3aed,#ec4899); border:none; color:#fff; padding:14px; border-radius:12px; font-weight:800; font-size:14px; cursor:pointer; margin-top:6px; }
   .login-note { font-size:10.5px; color:#4b5563; margin-top:14px; }
   .login-error { color:#ef4444; font-size:11px; margin-top:8px; min-height:14px; }
@@ -38,24 +38,24 @@
   .sidebar { width:210px; background:#fff; flex:0 0 auto; display:flex; flex-direction:column; padding:20px 0; position:sticky; top:0; height:100vh; box-shadow:2px 0 10px rgba(0,0,0,0.03); min-height:100vh; }
   .side-logo-wrap { padding:0 20px 16px; border-bottom:1px solid #f0eef7; margin-bottom:12px; }
   .side-logo-wrap .biz { display:block; font-size:14px; font-weight:800; color:#7c3aed; margin-top:8px; }
-  .side-item { padding:11px 20px; font-size:12.5px; font-weight:700; color:#8b87a8; cursor:pointer; display:flex; align-items:center; gap:9px; border-left:3px solid transparent; }
+  .side-item { padding:11px 20px; font-size:12.5px; font-weight:700; color:#5F5876; cursor:pointer; display:flex; align-items:center; gap:9px; border-left:3px solid transparent; }
   .side-item:hover { background:#faf9fd; }
   .side-item.active { background:#f3e8ff; color:#7c3aed; border-left-color:#7c3aed; }
   .vendor-tabs { display:flex; gap:6px; overflow-x:auto; margin:0 0 16px; padding-bottom:2px; -webkit-overflow-scrolling:touch; }
-  .vtab-btn { flex:0 0 auto; border:none; background:#fff; color:#8b87a8; font-size:12px; font-weight:700; padding:9px 14px; border-radius:20px; cursor:pointer; box-shadow:0 1px 4px rgba(0,0,0,0.06); white-space:nowrap; }
+  .vtab-btn { flex:0 0 auto; border:none; background:#fff; color:#5F5876; font-size:12px; font-weight:700; padding:9px 14px; border-radius:20px; cursor:pointer; box-shadow:0 1px 4px rgba(0,0,0,0.06); white-space:nowrap; }
   .vtab-btn.active { background:#7c3aed; color:#fff; box-shadow:0 2px 8px rgba(124,58,237,0.3); }
   .logout-btn { margin:auto 20px 10px; padding:10px; background:#fee2e2; color:#dc2626; border:none; border-radius:10px; font-weight:700; font-size:12px; cursor:pointer; }
   .main { flex:1; min-width:0; padding:20px 24px; overflow-x:hidden; }
   .topbar { display:flex; justify-content:space-between; align-items:center; margin-bottom:20px; flex-wrap:wrap; gap:10px; }
   .topbar h1 { font-size:19px; font-weight:800; }
-  .topbar .sub { font-size:11.5px; color:#8b87a8; margin-top:2px; }
+  .topbar .sub { font-size:11.5px; color:#5F5876; margin-top:2px; }
   .db-badge { font-size:11px; font-weight:700; padding:6px 12px; border-radius:20px; }
   .db-badge.live { background:#dcfce7; color:#15803d; }
   .db-badge.loading { background:#fef3c7; color:#b45309; }
   .kpi-grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(160px,1fr)); gap:12px; margin-bottom:20px; }
   .kpi-card { background:#fff; border-radius:14px; padding:16px; box-shadow:0 2px 10px rgba(0,0,0,0.04); }
   .kpi-val { font-size:20px; font-weight:900; }
-  .kpi-label { font-size:11px; color:#8b87a8; margin-top:3px; font-weight:600; }
+  .kpi-label { font-size:11px; color:#5F5876; margin-top:3px; font-weight:600; }
   .panel { background:#fff; border-radius:16px; padding:18px; box-shadow:0 2px 10px rgba(0,0,0,0.04); margin-bottom:16px; }
   .panel h3 { font-size:14px; font-weight:800; margin-bottom:14px; display:flex; justify-content:space-between; align-items:center; }
   .form-row { display:grid; grid-template-columns:1fr 1fr; gap:12px; margin-bottom:12px; }
@@ -77,7 +77,7 @@
   .prod-icon img { width:100%; height:100%; object-fit:cover; }
   .prod-info { flex:1; min-width:150px; }
   .prod-name { font-size:12.5px; font-weight:700; }
-  .prod-price { font-size:11px; color:#8b87a8; margin-top:2px; }
+  .prod-price { font-size:11px; color:#5F5876; margin-top:2px; }
   .prod-tags { display:flex; gap:5px; margin-top:4px; flex-wrap:wrap; }
   .prod-tag { font-size:9px; font-weight:700; padding:2px 7px; border-radius:6px; background:#f3f1f8; color:#7c3aed; }
   .del-btn { background:#fee2e2; color:#dc2626; border:none; width:30px; height:30px; border-radius:8px; cursor:pointer; font-size:14px; }
@@ -97,7 +97,7 @@
   .pipe-line { position:absolute; top:12px; left:-50%; width:100%; height:2px; background:#e5e7eb; z-index:-1; }
   .pipe-line.done { background:linear-gradient(90deg,#7c3aed,#ec4899); }
   .pipe-step:first-child .pipe-line { display:none; }
-  .pipe-label { font-size:8.5px; color:#8b87a8; font-weight:700; }
+  .pipe-label { font-size:8.5px; color:#5F5876; font-weight:700; }
   .empty-state { text-align:center; padding:30px 20px; color:#4b5563; font-size:12.5px; }
   @media(max-width:650px){ .sidebar{display:none;} .form-row{grid-template-columns:1fr;} }
   /* Mobile bottom navigation (vendor) */
@@ -107,7 +107,7 @@
     .vendor-tabs { display:none !important; }
     .app-wrap.show-bnav .bnav { display:grid; grid-template-columns:repeat(5,1fr); position:fixed; left:0; right:0; bottom:0; z-index:900; background:#fff; border-top:1px solid #ece9f7; padding:6px 4px calc(8px + env(safe-area-inset-bottom, 0px)); box-shadow:0 -4px 16px rgba(76,29,149,0.08); }
     .app-wrap.show-bnav .main { padding-bottom:calc(84px + env(safe-area-inset-bottom, 0px)) !important; }
-    .bnav button { background:none; border:none; display:flex; flex-direction:column; align-items:center; gap:2px; font-size:11px; font-weight:700; color:#8b87a8; padding:4px 0; cursor:pointer; position:relative; font-family:inherit; }
+    .bnav button { background:none; border:none; display:flex; flex-direction:column; align-items:center; gap:2px; font-size:11px; font-weight:700; color:#5F5876; padding:4px 0; cursor:pointer; position:relative; font-family:inherit; }
     .bnav button .bi { font-size:20px; line-height:1; }
     .bnav button.on { color:#7c3aed; }
     .bnav .bbadge { position:absolute; top:0; right:calc(50% - 22px); background:#dc2626; color:#fff; border-radius:99px; font-size:10.5px; padding:0 5px; min-width:16px; line-height:16px; }
@@ -209,6 +209,13 @@
 }
 
 @media (min-width:1000px){ #cmdOpen{ display:flex; } }
+
+.ic{ display:block; width:25px; height:25px; margin:0 auto; } .ic, .ic *{ pointer-events:none; }
+.ic{ display:inline-block; vertical-align:middle; } #cmdOpen .ic{ width:22px; height:22px; margin:0; flex:0 0 auto; } #cmdOpen{ color:#3B2F57; }
+#vTrend:has(.vNoSale){ height:auto !important; } .vNoSale{ margin:0; font-size:14px; line-height:1.5; color:#4A4060; }
+.app-wrap.show-bnav .bnav button .bi{ display:block; }
+div:has(> .order-tab-btn){ scrollbar-width:none; } div:has(> .order-tab-btn)::-webkit-scrollbar{ display:none; }
+@media (max-width:999px){ #cmdOpen{ background:#5B21B6 !important; border-color:#5B21B6 !important; color:#fff !important; } }
 </style>
 </head>
 <body>
@@ -316,7 +323,7 @@ window.addEventListener('load', function() {
     <input type="password" class="login-select" id="vendorPass" placeholder="Password" autocomplete="current-password" style="border:2px solid #f0eef7;">
     <button class="login-btn" id="vendorLoginBtn">Log In →</button>
     <p style="text-align:center; margin-top:8px;"><span id="vendorForgotBtn" style="font-size:11.5px; color:#7c3aed; text-decoration:underline; cursor:pointer; font-weight:700;">Forgot password?</span></p>
-    <div style="display:flex; align-items:center; gap:10px; margin:14px 0 4px;"><div style="flex:1; height:1px; background:#f0eef7;"></div><span style="font-size:10px; color:#c4c4d4;">new here</span><div style="flex:1; height:1px; background:#f0eef7;"></div></div>
+    <div style="display:flex; align-items:center; gap:10px; margin:14px 0 4px;"><div style="flex:1; height:1px; background:#f0eef7;"></div><span style="font-size:10px; color:#5F5876;">new here</span><div style="flex:1; height:1px; background:#f0eef7;"></div></div>
     <a href="https://graspion.in/?sell=1" style="display:block; text-align:center; font-size:12px; color:#1e6fd9; font-weight:800; text-decoration:none; padding:10px; border:1.5px solid #dbeafe; border-radius:12px;">New Seller? Register Here →</a>
     <div class="login-error" id="loginError"></div>
   </div>
@@ -324,11 +331,11 @@ window.addEventListener('load', function() {
 
 <div class="app-wrap" id="appWrap">
 <nav class="bnav" id="bnav" aria-label="Vendor menu">
-  <button type="button" data-bn="navDashboard" class="on"><span class="bi" aria-hidden="true">🏠</span>Home</button>
-  <button type="button" data-bn="navProducts"><span class="bi" aria-hidden="true">📦</span>Products</button>
-  <button type="button" data-bn="navOrders"><span class="bi" aria-hidden="true">🧾</span>Orders<span class="bbadge" id="bnOrdersBadge" hidden>0</span></button>
-  <button type="button" data-bn="navPayments"><span class="bi" aria-hidden="true">💳</span>Payments</button>
-  <button type="button" id="bnMore"><span class="bi" aria-hidden="true">☰</span>More</button>
+  <button type="button" data-bn="navDashboard" class="on"><span class="bi" aria-hidden="true"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 11.2 12 4l9 7.2V20a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/></svg></span>Home</button>
+  <button type="button" data-bn="navProducts"><span class="bi" aria-hidden="true"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3 20.5 7.4v9.2L12 21l-8.500-4.400V7.400z"/><path d="M3.700 7.500 12 12l8.300-4.500M12 12v9"/></svg></span>Products</button>
+  <button type="button" data-bn="navOrders"><span class="bi" aria-hidden="true"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="4.500" width="14" height="16.500" rx="2.200"/><path d="M9 4.500V3.800A.8.8 0 0 1 9.800 3h4.400a.8.8 0 0 1 .8.8v.7M8.800 10.500h6.400M8.800 15h6.400"/></svg></span>Orders<span class="bbadge" id="bnOrdersBadge" hidden>0</span></button>
+  <button type="button" data-bn="navPayments"><span class="bi" aria-hidden="true"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2.800" y="5.300" width="18.400" height="13.400" rx="2.400"/><path d="M2.800 10h18.400M6.500 14.800h3.500"/></svg></span>Payments</button>
+  <button type="button" id="bnMore"><span class="bi" aria-hidden="true"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 6.500h16M4 12h16M4 17.500h16"/></svg></span>More</button>
 </nav>
 <div class="bnav-sheet" id="bnSheet" role="dialog" aria-modal="true" aria-label="More options">
   <div class="card">
@@ -349,7 +356,7 @@ window.addEventListener('load', function() {
     </div>
     <div class="side-item active" id="navDashboard">📊 Dashboard</div>
     <div class="side-item" id="navProducts" data-tab="products">📦 Products</div>
-    <div class="side-item" id="navOrders" data-tab="orders">🧾 Orders</div>
+    <div class="side-item" id="navOrders" data-tab="orders">📋 Orders</div>
     <div class="side-item" id="navPrebookings" data-tab="orders">📦 Pre-Bookings</div>
     <div class="side-item" id="navQuotes" data-tab="quotes">💬 Quote Requests <span id="navQuotesBadge" hidden style="margin-left:4px; background:#dc2626; color:#fff; border-radius:999px; padding:0 7px; font-size:11px; font-weight:800;"></span></div>
     <div class="side-item" id="navPayments" data-tab="payments">💳 Payments</div>
@@ -779,7 +786,7 @@ window.addEventListener('load', function() {
 
     <div class="tabcontent" data-tabcontent="orders" style="display:none;">
     <div class="panel">
-      <h3 id="ordersSection">🧾 Your Orders — Delivery Pipeline <span id="orderCount" style="font-size:11px;color:#4b5563;"></span></h3>
+      <h3 id="ordersSection">📋 Your Orders — Delivery Pipeline <span id="orderCount" style="font-size:11px;color:#4b5563;"></span></h3>
       <div style="display:flex; gap:6px; overflow-x:auto; margin-bottom:12px; padding-bottom:4px;">
         <button class="mini-btn order-tab-btn active" data-ordertab="all" style="flex:0 0 auto; background:#7c3aed; color:#fff;">All</button>
         <button class="mini-btn order-tab-btn" data-ordertab="pending" style="flex:0 0 auto; background:#fef3c7; color:#b45309;">Pending</button>
@@ -822,7 +829,7 @@ window.addEventListener('load', function() {
       <div class="panel" id="quotesSection">
         <h3 style="margin-top:0;">💬 Quote Requests (B2B)</h3>
         <div style="font-size:12px; color:#4b5563; margin-bottom:10px;">Customers asking your price for bulk quantity. Reply within <b>24 hours</b> or the request closes. Your rate stays valid for 48 hours; the customer pays online. Customer phone numbers are not shown. Turn quotes on per product: Products → Edit → <b>Accept bulk quotes</b>.</div>
-        <div id="vqList"><div style="color:#9ca3af; font-size:12px;">Loading…</div></div>
+        <div id="vqList"><div style="color:#5F5876; font-size:12px;">Loading…</div></div>
       </div>
     </div>
     <div class="tabcontent" data-tabcontent="marketing" style="display:none;">
@@ -1857,7 +1864,7 @@ function renderKPIs() {
   const pendingOrdersCount = vendorOrders.filter(function(o) { return ['pending','confirmed','preparing'].indexOf(o.status) !== -1; }).length;
   document.getElementById('todoPendingOrders').textContent = pendingOrdersCount;
   document.getElementById('todoOutOfStock').textContent = vendorProducts.filter(function(p) { return Number(p.stock) <= 0; }).length;
-  document.getElementById('todoLowStock').textContent = vendorProducts.filter(function(p) { return Number(p.stock) > 0 && Number(p.stock) <= (p.reorder_level || 10); }).length;
+  document.getElementById('todoLowStock').textContent = vendorProducts.filter(function(p) { return Number(p.stock) > 0 && Number(p.stock) <= (p.reorder_level || 2); }).length;
 }
 function renderVendorTrend() {
   const box = document.getElementById('vTrend'); if (!box) return;
@@ -1867,6 +1874,7 @@ function renderVendorTrend() {
     const at = new Date(/Z|[+-]\d\d:\d\d$/.test(o.created_at) ? o.created_at : o.created_at + 'Z').setHours(0, 0, 0, 0);
     const day = days.find(function(x) { return x.d.getTime() === at; }); if (day) day.sum += Number(o.total_amount || 0);
   });
+  if (!days.some(function(x) { return x.sum > 0; })) { box.innerHTML = '<p class="vNoSale">No sales in the last 7 days. Share your store link to bring customers.</p>'; document.getElementById('vTrendTotal').textContent = '₹0'; return; }
   const top = Math.max.apply(null, days.map(function(x) { return x.sum; }).concat([1]));
   box.innerHTML = days.map(function(x, i) { return '<div class="b"><b>' + (x.sum ? '₹' + Math.round(x.sum).toLocaleString('en-IN') : '') + '</b><i style="height:' + Math.round(x.sum / top * 135) + 'px"></i><span>' + (i === 6 ? 'Today' : x.d.toLocaleDateString('en-IN', { weekday: 'short' })) + '</span></div>'; }).join('');
   document.getElementById('vTrendTotal').textContent = '₹' + Math.round(days.reduce(function(s, x) { return s + x.sum; }, 0)).toLocaleString('en-IN');
@@ -1987,7 +1995,7 @@ function renderProducts() {
       document.getElementById('pSgst').value = p.sgst_percent || '';
       document.getElementById('pIgst').value = p.igst_percent || '';
       document.getElementById('pMinStockLevel').value = p.min_stock_level != null ? p.min_stock_level : 5;
-      document.getElementById('pReorderLevel').value = p.reorder_level != null ? p.reorder_level : 10;
+      document.getElementById('pReorderLevel').value = p.reorder_level != null ? p.reorder_level : 2;
       document.getElementById('pMaxStockLevel').value = p.max_stock_level || '';
       setReturnable(p.is_returnable !== false);
       if (document.getElementById('pCancelPolicy')) document.getElementById('pCancelPolicy').value = p.cancel_policy || 'until_shipped';
@@ -2080,9 +2088,15 @@ function renderOrders() {
   list.innerHTML = (compactMode ? manyOrdersHtml(waitingAll) : '') + cardsSource.map(function(o) {
     const currentIndex = STATUS_STEPS.indexOf(o.status || 'pending');
     const isCOD = (o.payment_method || '').toLowerCase() === 'cod';
-    const payBadge = o.payment_status === 'paid'
+    let payBadge = o.payment_status === 'paid'
       ? '<span class="pay-badge pay-paid">✓ Paid Online</span>'
       : (isCOD ? '<span class="pay-badge" style="background:#fef3c7; color:#b45309;">💵 COD — Collect ₹' + o.total_amount + '</span>' : '<span class="pay-badge pay-pending">⚠️ Payment Pending</span>');
+
+    // A cancelled order never says "collect" or "pending": show what really happened to the money
+    if (o.status === 'cancelled' || ['refund_pending', 'refunded'].indexOf(o.payment_status) !== -1) {
+      const money = o.payment_status === 'refunded' ? ['Money refunded to the customer', 'pay-paid'] : (o.payment_status === 'refund_pending' || o.payment_status === 'paid' ? ['Paid online · Graspion will refund it', 'pay-pending'] : [isCOD ? 'COD · nothing to collect' : 'Not paid', '']);
+      payBadge = '<span class="pay-badge ' + money[1] + '"' + (money[1] ? '' : ' style="background:#eeecf4; color:#3B2F57;"') + '>' + money[0] + '</span>';
+    }
 
     let returnInfo = '';
     if (o.return_status && o.return_status !== 'not_requested') {
@@ -2123,7 +2137,7 @@ function renderOrders() {
     const rejectedByMe = !o.accepted_at && !!o.vendor_rejected_at && o.status !== 'cancelled';
 const giftWrapBadge = o.gift_wrap ? '<span style="display:inline-block; background:#fce7f3; color:#be185d; font-size:9.5px; font-weight:800; padding:2px 8px; border-radius:20px; margin-top:3px;">🎁 Gift Wrap</span>' : '';
     return '<div class="order-card">' +
-      '<div class="order-top" data-orderexpand="' + expandId + '" style="cursor:pointer;"><div><div class="order-cust">' + (o.accepted_at ? (o.customer_name || 'Customer') : (o.status === 'cancelled' ? 'Order' : '🔔 New order')) + ' <span style="font-size:9.5px; color:#4b5563; font-weight:400;">#' + (o.order_number || o.id.slice(0,8)) + (o.suborder_count > 1 ? ' (' + o.suborder_index + '/' + o.suborder_count + ' shops)' : '') + ' · tap for details ▾</span></div><div class="order-meta">' + (o.customer_phone || '') + ' · ' + (o.pincode || '') + '</div>' + payBadge + returnInfo + giftWrapBadge + '</div><div class="order-amt">₹' + o.total_amount + '</div></div>' +
+      '<div class="order-top" data-orderexpand="' + expandId + '" style="cursor:pointer;"><div><div class="order-cust">' + (o.accepted_at ? (o.customer_name || 'Customer') : (o.status === 'cancelled' ? 'Order' : '🔔 New order')) + ' <span style="font-size:9.5px; color:#4b5563; font-weight:400;">#' + (o.order_number || o.id.slice(0,8)) + (o.suborder_count > 1 ? ' (' + o.suborder_index + '/' + o.suborder_count + ' shops)' : '') + ' · tap for details ▾</span></div><div class="order-meta">' + (o.accepted_at ? (o.customer_phone || '') + ' · ' : 'Pincode ') + (o.pincode || '') + '</div>' + payBadge + returnInfo + giftWrapBadge + '</div><div class="order-amt">₹' + o.total_amount + '</div></div>' +
       '<div id="' + expandId + '" style="display:none; background:#f9fafb; border-radius:10px; padding:10px; margin-top:8px;">' +
         (o.gift_wrap ? '<div style="background:#fce7f3; color:#be185d; font-size:11.5px; font-weight:800; padding:8px 10px; border-radius:8px; margin-bottom:10px;">🎁 Customer requested gift wrapping for this order — please wrap before dispatch.</div>' : '') +
         '<div style="font-size:11px; font-weight:700; color:#374151; margin-bottom:4px;">📍 Delivery Address</div>' +
@@ -2133,13 +2147,13 @@ const giftWrapBadge = o.gift_wrap ? '<span style="display:inline-block; backgrou
       '</div>' +
       (o.status === 'cancelled' ? '<div style="margin:8px 0; background:#fef2f2; border:1px solid #fecaca; border-radius:10px; padding:8px 10px; font-size:12.5px; color:#991b1b;"><b>Cancelled' + (o.cancelled_by === 'customer' ? ' by the customer' : (o.cancelled_by === 'vendor' ? ' by you' : '')) + '</b>' + (o.cancellation_reason ? ' · ' + String(o.cancellation_reason).replace(/</g, '&lt;') : '') + ' — do not pack or send this order.</div>' : '') +
       (awaitingAccept ? acceptBoxHtml(o, itemsHtml) : (rejectedByMe ? '<div style="margin:8px 0; background:#f3f4f6; border-radius:10px; padding:10px 12px; font-size:13px; color:#374151;"><b>You rejected this order</b>' + (o.vendor_reject_reason ? ' · ' + String(o.vendor_reject_reason).replace(/</g, '&lt;') : '') + '<br>Graspion is arranging it through another shop — nothing for you to do.</div>' : '')) +
-      (awaitingAccept || rejectedByMe ? '' : '<div class="pipeline">' + stepsHtml + '</div>' +
+      (awaitingAccept || rejectedByMe ? '' : (o.status === 'cancelled' ? '' : '<div class="pipeline">' + stepsHtml + '</div>') +
       ((o.status === 'shipped' || o.status === 'out_for_delivery') && o.delivery_type !== 'instant' && !o.rider_id ? '<button class="mini-btn" data-courierlabel="' + o.id + '" style="background:#fef3c7;color:#92400e;margin-top:8px;margin-right:6px;">🏷️ Courier Label (stick on box)</button>' : '') +
       (showShipBtn && !o.rider_id ? '<div data-delopts="' + o.id + '" style="margin-top:8px;"><button class="mini-btn" data-shipid="' + o.id + '" style="background:#dbeafe;color:#1d4ed8;margin-right:6px;">📦 All-India courier (Shiprocket)</button></div>' : '') +
       (o.status !== 'cancelled' ? '<button class="mini-btn" data-printlabel="' + o.id + '" style="background:#f3f1f8;color:#4b5563;margin-top:8px;margin-right:6px;">🏷️ Print Shipping Label</button>' : '') +
       ((o.status !== 'cancelled' && (o.payment_status === 'paid' || ['preparing','shipped','out_for_delivery','delivered'].indexOf(o.status) !== -1)) ? '<button class="mini-btn" data-vendorinvoice="' + o.id + '" style="background:#ede9fe;color:#5b21b6;margin-top:8px;margin-right:6px;">🧾 Print Bill (put in box)</button>' : '') +
       '') +
-      (awaitingAccept || rejectedByMe ? '' : (['pending','confirmed','preparing'].indexOf(o.status) !== -1 && !o.rider_id ? '<button class="mini-btn" data-cancelid="' + o.id + '" style="background:#fee2e2;color:#dc2626;margin-top:8px;">✕ Cancel Order</button>' : (o.status === 'cancelled' ? '<div style="font-size:11px;color:#dc2626;font-weight:700;margin-top:8px;">✕ Cancelled</div>' : ''))) +
+      (awaitingAccept || rejectedByMe ? '' : (['pending','confirmed','preparing'].indexOf(o.status) !== -1 && !o.rider_id ? '<button class="mini-btn" data-cancelid="' + o.id + '" style="background:#fee2e2;color:#dc2626;margin-top:8px;">✕ Cancel Order</button>' : '')) +
     '</div>';
   }).join('');
 
@@ -2944,7 +2958,7 @@ document.getElementById('addProductBtn').addEventListener('click', async functio
         sgst_percent: document.getElementById('pSgst').value ? Number(document.getElementById('pSgst').value) : null,
         igst_percent: document.getElementById('pIgst').value ? Number(document.getElementById('pIgst').value) : null,
         min_stock_level: document.getElementById('pMinStockLevel').value ? Number(document.getElementById('pMinStockLevel').value) : 5,
-        reorder_level: document.getElementById('pReorderLevel').value ? Number(document.getElementById('pReorderLevel').value) : 10,
+        reorder_level: document.getElementById('pReorderLevel').value ? Number(document.getElementById('pReorderLevel').value) : 2,
         max_stock_level: document.getElementById('pMaxStockLevel').value ? Number(document.getElementById('pMaxStockLevel').value) : null,
         is_preorder: isPreorder,
         preorder_advance_percent: advancePercent,
@@ -4170,7 +4184,7 @@ document.addEventListener('change', function(e) {
       const st = ST[q.status] || [q.status, '#f3f4f6', '#4b5563'];
       let h = '<div style="border:1px solid #ece9f7; border-radius:12px; padding:12px; margin-bottom:10px; background:#fff;">' +
         '<div style="display:flex; justify-content:space-between; gap:8px;"><div style="font-weight:800; font-size:14px;">' + esc(q.product_name) + (q.variant_label ? ' <span style="color:#7c3aed;">(' + esc(q.variant_label) + ')</span>' : '') + '</div><span style="flex:0 0 auto; font-size:11px; font-weight:800; padding:3px 8px; border-radius:999px; background:' + st[1] + '; color:' + st[2] + ';">' + st[0] + '</span></div>' +
-        '<div style="font-size:11.5px; color:#9ca3af;">' + esc(q.quote_no) + ' · ' + esc(when(q.created_at)) + ' · ' + esc(q.customer_first_name || 'Customer') + (q.city ? ', ' + esc(q.city) : '') + '</div>' +
+        '<div style="font-size:11.5px; color:#5F5876;">' + esc(q.quote_no) + ' · ' + esc(when(q.created_at)) + ' · ' + esc(q.customer_first_name || 'Customer') + (q.city ? ', ' + esc(q.city) : '') + '</div>' +
         '<div style="font-size:13px; margin-top:6px;">Quantity <b>' + q.quantity + '</b> · your listed price ' + money(q.list_unit_price) + ' each (' + money(q.list_unit_price * q.quantity) + ')' + (q.needed_by ? ' · needed by <b>' + esc(new Date(q.needed_by + 'T00:00:00').toLocaleDateString('en-IN', { day: 'numeric', month: 'short' })) + '</b>' : '') + '</div>' +
         (q.customer_note ? '<div style="font-size:12.5px; color:#4b5563; margin-top:4px;">Note: “' + esc(q.customer_note) + '”</div>' : '');
       if (q.quoted_unit_price) h += '<div style="font-size:13px; margin-top:6px; background:#faf9fd; border-radius:8px; padding:7px 10px;">Your quote: <b>' + money(q.quoted_unit_price) + '</b> / unit · Total <b>' + money(q.quoted_total) + '</b>' + (q.valid_until && (q.status === 'quoted' || q.status === 'accepted') ? ' · valid till ' + esc(when(q.valid_until)) : '') + (q.order_number ? ' · Order ' + esc(q.order_number) : '') + '</div>';
@@ -4216,7 +4230,7 @@ document.addEventListener('change', function(e) {
 // ===== Computer: one search box for everything (button on top, or Ctrl + K) =====
 (function(){
   const box = document.createElement('dialog'); box.id = 'cmdBox'; box.innerHTML = '<input id="cmdInput" placeholder="Type an order number, customer, product or page" autocomplete="off" aria-label="Search everything"><button type="button" id="cmdClose" aria-label="Close">✕</button><div id="cmdList"></div>'; document.body.appendChild(box);
-  const btn = document.createElement('button'); btn.type = 'button'; btn.id = 'cmdOpen'; btn.innerHTML = '🔍 <span>Search everything</span><kbd>Ctrl K</kbd>'; document.querySelector('.topbar').insertBefore(btn, document.getElementById('dbBadge'));
+  const btn = document.createElement('button'); btn.type = 'button'; btn.id = 'cmdOpen'; btn.innerHTML = '<svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="10.800" cy="10.800" r="6.800"/><path d="m16 16 5 5"/></svg><span>Search everything</span><kbd>Ctrl K</kbd>'; document.querySelector('.topbar').insertBefore(btn, document.getElementById('dbBadge'));
   const input = box.querySelector('input'), list = box.querySelector('#cmdList'); let hits = [], at = 0;
   const wide = window.matchMedia('(min-width:1000px)');
   function find(q){ q = q.trim().toLowerCase(); const out = [];
