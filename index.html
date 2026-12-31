@@ -1750,7 +1750,7 @@ serviceAreaRows.forEach(function(a) { (serviceAreasByVendor[a.vendor_id] = servi
 vendors = vendorData.filter(function(v){ return v.status !== 'blocked'; }).map(function(v){
   const isPaidActive = !!v.nearby_subscription_active && (!v.nearby_subscription_expires_at || new Date(v.nearby_subscription_expires_at) >= new Date());
   const isInFreeTrial = v.created_at ? (new Date() - new Date(v.created_at)) < (90 * 24 * 60 * 60 * 1000) : false; // first 3 months free
-  return { id: v.id, name: v.name, routixPartner: v.routix_partner === true, localDelivery: v.local_delivery_enabled === true, icon: v.icon, logo_url: v.logo_url || null, rating: v.rating, eta: v.eta_minutes + ' min', pincodes: [v.pincode].concat(serviceAreasByVendor[v.id] || []), vendorType: v.vendor_type || 'marketplace', warehouseId: v.warehouse_id || null, is_open: v.is_open, giftWrapEnabled: v.gift_wrap_enabled === true, gstin: v.gstin || null, address: v.address || null, email: v.email || null, phone: v.phone || null, fssaiLicense: v.fssai_license_number || null, drugLicense: v.drug_license_number || null, nearbySubscribed: isPaidActive || isInFreeTrial };
+  return { id: v.id, name: v.name, routixPartner: v.routix_partner === true, localDelivery: v.local_delivery_enabled === true, icon: v.icon, logo_url: v.logo_url || null, rating: v.rating, eta: v.eta_minutes + ' min', pincodes: [v.pincode].concat(serviceAreasByVendor[v.id] || []), vendorType: v.vendor_type || 'marketplace', warehouseId: v.warehouse_id || null, is_open: v.is_open, giftWrapEnabled: v.gift_wrap_enabled === true, gstin: v.gstin || null, address: v.address || null, email: v.email || null, phone: v.phone || null, fssaiLicense: v.fssai_license_number || null, drugLicense: v.drug_license_number || null, nearbySubscribed: String(siteSettings.vendor_subscription_enabled) !== 'true' || isPaidActive || isInFreeTrial };
 });
 productPool = visibleProducts.map(function(p){
 const offPct = p.old_price ? Math.round((1 - p.price/p.old_price) * 100) : 0;
@@ -1784,6 +1784,7 @@ dataLoaded = false;
 badge.style.display = '';
 badge.className = 'db-status-badge error';
 badge.textContent = '❌ Connection error';
+if (!productPool.length) { document.getElementById('dealGrid').innerHTML = '<div class="no-vendor" style="grid-column:1/-1;">Products did not load. Please check your internet.<br><button type="button" class="rvBtn" id="loadAgain" style="max-width:240px; margin:14px auto 0;">Try again</button></div>'; document.getElementById('loadAgain').addEventListener('click', function() { location.reload(); }); }
 }
 }
 function handleProductDeepLink(){
@@ -2494,6 +2495,7 @@ const ra = productRatings[a.id], rb = productRatings[b.id];
 return (rb ? rb.sum / rb.n : 0) - (ra ? ra.sum / ra.n : 0);
 });
 const dealGrid = document.getElementById('dealGrid');
+if (!dataLoaded && !productPool.length) return; // still loading: keep the grey boxes, do not say that nothing is available
 if(filtered.length === 0){ dealGrid.innerHTML = '<div class="no-vendor" style="grid-column:1/-1;">' + graspionT('noVendorArea') + '</div>'; return; }
 const PRODUCTS_INITIAL_COUNT = window.innerWidth >= 900 ? 18 : 10;
 const visibleProducts = productsShowAll ? filtered : filtered.slice(0, PRODUCTS_INITIAL_COUNT);

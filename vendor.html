@@ -1181,7 +1181,10 @@ function checkNearbySubscriptionPrompt() {
   const snoozeKey = 'nearbySubSnoozeUntil_' + currentVendor.id;
   const snoozeUntil = localStorage.getItem(snoozeKey);
   if (snoozeUntil && new Date() < new Date(snoozeUntil)) return; // recently dismissed
-  document.getElementById('nearbySubModal').style.display = 'flex';
+  // Only when the owner has switched the subscription on in Admin > Settings
+  fetch(SUPABASE_URL + '/rest/v1/settings?key=eq.vendor_subscription_enabled&select=value', { headers: { 'apikey': SUPABASE_KEY, 'Authorization': 'Bearer ' + SUPABASE_KEY } }).then(function(r) { return r.ok ? r.json() : []; }).then(function(d) {
+    if (d[0] && String(d[0].value) === 'true') document.getElementById('nearbySubModal').style.display = 'flex';
+  }).catch(function() {});
 }
 document.getElementById('nearbySubRemindBtn').addEventListener('click', function() {
   const snoozeKey = 'nearbySubSnoozeUntil_' + currentVendor.id;
