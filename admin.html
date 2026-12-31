@@ -1133,6 +1133,7 @@ Continue with Google
 
 </div>
 </div>
+<script src="seller-agreement.js?v=1"></script>
 <script>
 // pdf-lib's built-in fonts (Helvetica) only know basic Latin letters; ₹, Hindi text or emojis crash it.
 // Patch drawText/width once so every label/invoice turns ₹ into "Rs." and drops unsupported characters.
@@ -2678,7 +2679,7 @@ function payoutDay(createdAt) {
   const row = allSettings.find(function(s) { return s.key === 'vendor_payout_weekday'; }), wd = row && /^[0-6]$/.test(String(row.value)) ? Number(row.value) : 3;
   const d = new Date(new Date(createdAt).toLocaleDateString('en-CA', { timeZone: 'Asia/Kolkata' }) + 'T00:00:00Z'); d.setUTCDate(d.getUTCDate() + ((wd - d.getUTCDay() + 7) % 7)); return d.toISOString().slice(0, 10);
 }
-const settlementNo = function(s) { const o = allOrders.find(function(x) { return x.id === s.order_id; }); return s.prebooking_id ? 'Pre-booking ' + s.prebooking_id.slice(0, 8) : (o && o.order_number) || 'Order ' + (s.order_id || '').slice(0, 8); };
+const settlementNo = function(s) { const o = allOrders.find(function(x) { return x.id === s.order_id; }); return !s.order_id && !s.prebooking_id ? (Number(s.adjustment_amount) > 0 ? 'Money given back' : 'Correction') : s.prebooking_id ? 'Pre-booking ' + s.prebooking_id.slice(0, 8) : (o && o.order_number) || 'Order ' + (s.order_id || '').slice(0, 8); };
 const settlementDay = function(s) { return s.settled_at ? new Date(s.settled_at).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'Asia/Kolkata' }) : ''; };
 const settlementSum = function(rows, key) { return Math.round(rows.reduce(function(t, s) { return t + Number(s[key] || 0); }, 0) * 100) / 100; };
 // Everything ever paid, shop by shop, since the shop joined
@@ -2938,7 +2939,7 @@ return '<div style="display:flex; gap:8px; flex-wrap:wrap; margin:6px 0;">' +
   const today = new Date().toISOString().slice(0,10);
   const fssaiStatus = !v.fssai_license_number ? '<span style="color:#dc2626;">❌ Not on file</span>' : (v.fssai_license_expiry && v.fssai_license_expiry < today ? '<span style="color:#dc2626;">⚠️ ' + v.fssai_license_number + ' (EXPIRED)</span>' : '<span style="color:#15803d;">✅ ' + v.fssai_license_number + '</span>');
   const drugStatus = !v.drug_license_number ? '<span style="color:#5F5876;">Not on file</span>' : (v.drug_license_expiry && v.drug_license_expiry < today ? '<span style="color:#dc2626;">⚠️ ' + v.drug_license_number + ' (EXPIRED)</span>' : '<span style="color:#15803d;">✅ ' + v.drug_license_number + '</span>');
-  return '<div style="font-size:10.5px; margin-top:6px; padding:6px 8px; background:#faf9fd; border-radius:6px;"><b>FSSAI:</b> ' + fssaiStatus + ' &nbsp; <b>Drug License:</b> ' + drugStatus + ' &nbsp; <b>Agreement:</b> ' + (v.agreement_id ? '<span style="color:#15803d;">✅ Signed</span>' : '<span style="color:#dc2626;">⚠️ Not yet signed</span>') + '</div>';
+  return '<div style="font-size:10.5px; margin-top:6px; padding:6px 8px; background:#faf9fd; border-radius:6px;"><b>FSSAI:</b> ' + fssaiStatus + ' &nbsp; <b>Drug License:</b> ' + drugStatus + ' &nbsp; <b>Agreement:</b> ' + (v.agreement_id ? '<span style="color:#15803d;">✅ Signed</span> <button type="button" data-agcopy="' + v.id + '" style="background:#F1ECFA; color:#4C1D95; border:none; border-radius:8px; min-height:36px; padding:0 12px; font-weight:700; cursor:pointer;">See signed copy</button>' : '<span style="color:#dc2626;">⚠️ Not yet signed</span>') + '</div>';
 })() +
 '<div style="display:flex; gap:6px; margin-top:6px;">' +
 '<div style="flex:1;"><label style="font-size:10px; color:#6b7280; display:block;">Bank Account No.</label><input type="text" id="vbank-' + v.id + '" value="' + (v.bank_account_no || '').replace(/"/g,'&quot;') + '" placeholder="Account number" style="width:100%; padding:6px 8px; border-radius:6px; border:1px solid #e5e7eb; font-size:11px; box-sizing:border-box;"></div>' +
@@ -2981,6 +2982,11 @@ const opening = el.style.display === 'none';
 el.style.display = opening ? 'block' : 'none';
 if (opening) { loadVendorKycDocs(id); }
 });
+});
+document.addEventListener('click', async function(e) {
+  const b = e.target.closest('[data-agcopy]'); if (!b || !window.SellerAgreement) return; e.stopPropagation(); b.disabled = true; let row = null;
+  try { const r = await fetch(SUPABASE_URL + '/rest/v1/vendor_agreements?vendor_id=eq.' + b.getAttribute('data-agcopy') + '&select=agreement_snapshot,agreed_at&order=agreed_at.desc&limit=1', { headers: { 'apikey': SUPABASE_KEY, 'Authorization': 'Bearer ' + authToken } }); row = r.ok ? (await r.json())[0] : null; } catch (x) {}
+  b.disabled = false; if (!row) alert('The copy did not load. Please try again.'); else if (!SellerAgreement.copy(row)) alert('Your phone blocked the new page. Please tap the button once more.');
 });
 async function loadVendorKycDocs(vendorId) {
 const kycEl = document.getElementById('vkyc-' + vendorId);

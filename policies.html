@@ -51,6 +51,7 @@ footer { text-align:center; padding:24px 20px; color:#9ca3af; font-size:11px; }
 <a href="#shipping" class="nav-pill">🚚 Shipping Policy</a>
 <a href="#refund" class="nav-pill">↩️ Cancellation & Refunds</a>
 <a href="#pricing" class="nav-pill">💰 Pricing Details</a>
+<a href="#seller" class="nav-pill">🏪 Seller Agreement</a>
 </div>
 
 <div class="policy-section" id="about">
@@ -167,9 +168,19 @@ footer { text-align:center; padding:24px 20px; color:#9ca3af; font-size:11px; }
 <p>We accept UPI, credit/debit cards and, for some products, Cash on Delivery (COD). Online payments are processed securely through Razorpay.</p>
 </div>
 
+<div class="policy-section" id="seller">
+<h2>🏪 Seller Agreement</h2>
+<p>For shops, brands and groups that sell on Graspion. विक्रेताओं के लिए खर्च और नियम।</p>
+<div id="sellerBox"><p>Loading…</p></div>
+</div>
+
 </div>
 
 <footer>© 2026 Grasp Infotech — Graspion. All rights reserved.</footer>
 
+<script src="seller-agreement.js?v=1"></script>
+<script>
+SellerAgreement.load('sb_publishable_nuTN31ISqVeDBFDrCiWf-g_MQWA4Fs4').then(function(a) { document.getElementById('sellerBox').innerHTML = '<h3>Charges</h3>' + SellerAgreement.charges(a) + '<h3 style="margin-top:22px;">Rules</h3>' + SellerAgreement.text(a) + '<p class="updated-note">Version ' + SellerAgreement.esc(a.version) + ' · Grasp Infotech, ' + SellerAgreement.esc(a.address) + ' · GSTIN ' + SellerAgreement.esc(a.gstin) + '</p>'; if (location.hash === '#seller') document.getElementById('seller').scrollIntoView(); }).catch(function() { document.getElementById('sellerBox').innerHTML = '<p>The agreement did not load. Please open this page again.</p>'; });
+</script>
 </body>
 </html>

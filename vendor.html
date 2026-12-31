@@ -245,6 +245,9 @@ div:has(> .order-tab-btn){ scrollbar-width:none; } div:has(> .order-tab-btn)::-w
 .tabcontent[data-tabcontent="products"] > .qaCard{ order:-10 !important; grid-column:1 / -1; } .tabcontent[data-tabcontent="products"] > #fullForm{ order:-9 !important; grid-column:1 / -1; } .tabcontent[data-tabcontent="products"] > .qaMore{ order:20; grid-column:1 / -1; min-width:0; } #prodCount{ font-size:14px !important; }
 @media(max-width:999px){ .prod-acts [data-golive]{ grid-column:1 / -1; min-height:44px; font-size:14px; margin:0 0 2px !important; } }
 @media(min-width:1000px){ .qaCard{ display:grid; grid-template-columns:1fr 240px; column-gap:24px; align-items:center; } .qaCard p{ margin:0; grid-column:1; } .qaCard button{ grid-column:2; grid-row:1 / 3; } .qaCard .qaFull{ grid-row:3; margin:0; } }
+/* Seller agreement and papers */
+#sg{ position:fixed; inset:0; z-index:9500; background:#FAF7FF; color:#1E1033; display:flex; flex-direction:column; } #sg[hidden], #sg [hidden]{ display:none !important; } .sgRule{ display:flex; gap:12px; padding:11px 0; font-size:15px; line-height:1.45; border-bottom:1px solid #EAE2F8; } .sgRule i{ font-style:normal; flex:0 0 28px; height:28px; border-radius:50%; background:#EFE8FC; color:#4C1D95; font-weight:800; font-size:13.5px; display:grid; place-items:center; } .sgRead{ min-height:48px; background:none; border:none; padding:0; margin-top:6px; color:#5B21B6; font-weight:700; font-size:15px; font-family:inherit; text-align:left; cursor:pointer; } .sgOk{ display:flex; gap:12px; align-items:flex-start; font-size:15px; line-height:1.4; margin-bottom:12px; cursor:pointer; } .sgOk input{ width:24px; height:24px; flex:none; accent-color:#5B21B6; } .sgLater{ background:none; border:none; min-height:46px; padding:0 12px; font-weight:700; font-size:14.5px; font-family:inherit; color:#4A4060; cursor:pointer; }
+.pprRow{ display:flex; justify-content:space-between; align-items:center; gap:12px; background:#fff; border:1.5px dashed #B79BE8; border-radius:14px; padding:12px 14px; margin-top:10px; font-size:15px; font-weight:700; color:#1E1033; cursor:pointer; min-height:62px; } .pprRow small{ display:block; font-weight:500; color:#4A4060; font-size:13px; margin-top:2px; line-height:1.4; } .pprRow > b{ color:#5B21B6; font-size:14px; white-space:nowrap; } .pprRow.done{ border-style:solid; border-color:#9AD3B0; } .pprRow.done > b{ color:#0F5F31; } .pprRow input{ position:absolute; width:1px; height:1px; opacity:0; } .pprRow:focus-within{ outline:3px solid #C4B5FD; }
 </style>
 </head>
 <body>
@@ -519,6 +522,8 @@ window.addEventListener('load', function() {
       <p style="font-size:10.5px; color:#4b5563; margin-bottom:10px;">GST, bank and KYC details are used for settlements and tax invoices. Commission % is set by Graspion admin and shown here for reference.</p>
       <button class="add-product-btn" id="saveSettingsBtn">💾 Save Store Settings</button>
     </div>
+    <div class="panel"><h3>Your papers</h3><p class="qaSub" style="margin:0;">Only the Graspion office can see them.</p><div id="myPapers"></div></div>
+    <div class="panel"><h3>Seller agreement</h3><div id="myAgreement"></div></div>
     </div>
 
     <div class="tabcontent" data-tabcontent="products" style="display:none;">
@@ -927,6 +932,12 @@ window.addEventListener('load', function() {
 <div id="qa4" hidden class="qaDone"><i>✓</i><h2 id="qaDoneT"></h2><p class="qaSub" id="qaDoneS"></p></div>
 </div>
 <div class="qaFoot"><div id="qaF1"><button type="button" class="qaBtn o" id="qaGal">Choose from gallery</button><button type="button" class="qaBtn o" id="qaNoPhoto">Add without a photo</button></div><div id="qaF2" hidden><button type="button" class="qaBtn" id="qaNext">Next</button></div><div id="qaF3" hidden><button type="button" class="qaBtn" id="qaLive">Put on sale</button><button type="button" class="qaLink" id="qaLater">Save, finish later</button></div><div id="qaF4" hidden><button type="button" class="qaBtn" id="qaAgain">Add another product</button><button type="button" class="qaLink" id="qaClose">Go to my products</button></div></div></div>
+<div id="sg" hidden role="dialog" aria-modal="true" aria-label="Seller agreement"><div class="qaTop"><button type="button" id="sgBack" aria-label="Back">←</button><b style="padding-left:6px;" id="sgT">Seller agreement</b><span id="sgNo"></span><button type="button" class="sgLater" id="sgLater" style="width:auto; font-size:14.5px;" hidden>Not now</button></div>
+<div class="qaBody"><div id="sg1"><h2>What you pay</h2><p class="qaSub">आपको कितना देना है, सब यहीं लिखा है</p><p class="qaSub" id="sgNew" hidden></p><div id="sgCharges" style="margin-top:14px;"></div></div>
+<div id="sg2" hidden><h2>Simple rules</h2><p class="qaSub">आसान नियम</p><div id="sgRules" style="margin-top:8px;"></div><button type="button" class="sgRead" id="sgRead">Read the full agreement (English / हिन्दी) ›</button></div>
+<div id="sg3" hidden><h2>Add your papers</h2><p class="qaSub">कागज़ की फोटो जोड़िए। अभी न हो तो बाद में भी जोड़ सकते हैं।</p><div id="sgPapers"></div></div></div>
+<div class="qaFoot"><div id="sgF1"><button type="button" class="qaBtn" id="sgNext">Next</button></div><div id="sgF2" hidden><label class="sgOk"><input type="checkbox" id="sgOk"><span>I have read the charges and rules, and I agree.<br>मैंने खर्च और नियम पढ़ लिए हैं और मैं सहमत हूँ।</span></label><input class="qaIn" id="sgName" placeholder="Your full name" aria-label="Your full name" autocomplete="name" maxlength="80"><div class="qaErr" id="sgErr" role="alert" hidden></div><button type="button" class="qaBtn" id="sgAgree" style="margin-top:12px;">I agree</button></div><div id="sgF3" hidden><button type="button" class="qaBtn" id="sgDone">Done</button></div></div></div>
+<script src="seller-agreement.js?v=1"></script>
 <script>
 // pdf-lib's built-in fonts (Helvetica) only know basic Latin letters; ₹, Hindi text or emojis crash it.
 // Patch drawText/width once so every label/invoice turns ₹ into "Rs." and drops unsupported characters.
@@ -984,111 +995,6 @@ function maybeShowVendorInstallNudge() {
   // like the customer app) — vendors use this daily, so it's worth asking
   // again next time they open it, right up until they actually install it.
   document.getElementById('installNudgeCloseBtn').addEventListener('click', function() { banner.remove(); });
-}
-async function checkAndShowRetroactiveAgreement() {
-// Maybe they already agreed during their original application (agreement
-// recorded by email, before admin approval created their vendors.id) —
-// if so, just link it rather than making them agree twice.
-try {
-const res = await fetch(SUPABASE_URL + '/rest/v1/vendor_agreements?application_email=eq.' + encodeURIComponent(currentVendor.email || '') + '&select=id&order=agreed_at.desc&limit=1', { headers: { 'apikey': SUPABASE_KEY, 'Authorization': 'Bearer ' + authToken } });
-const rows = res.ok ? await res.json() : [];
-if (rows[0]) {
-await fetch(SUPABASE_URL + '/rest/v1/vendors?id=eq.' + currentVendor.id, { method: 'PATCH', headers: { 'apikey': SUPABASE_KEY, 'Authorization': 'Bearer ' + authToken, 'Content-Type': 'application/json' }, body: JSON.stringify({ agreement_id: rows[0].id }) });
-currentVendor.agreement_id = rows[0].id;
-return;
-}
-} catch (e) {}
-// Acceptance happens once, here on the dashboard (not at the initial
-// application stage) — this way every vendor sees it once, in one place,
-// and it's recorded permanently. If they already agreed once before
-// (e.g. re-applying with the same email), just link that instead of
-// asking again.
-const keys = ['default_commission_percent','gst_on_commission_percent','tcs_percent','tds_percent','fulfillment_handling_charge','return_rto_charge_amount','vendor_cancellation_penalty_percent','standard_delivery_charge','instant_delivery_charge','payment_gateway_fee_percent'];
-let settingsMap = {};
-try {
-const sRes = await fetch(SUPABASE_URL + '/rest/v1/settings?key=in.(' + keys.join(',') + ')&select=key,value', { headers: { 'apikey': SUPABASE_KEY, 'Authorization': 'Bearer ' + authToken } });
-const sRows = sRes.ok ? await sRes.json() : [];
-sRows.forEach(function(r) { settingsMap[r.key] = r.value; });
-} catch (e) {}
-const s = settingsMap;
-// Live category-wise commission table — the same source of truth admin.html's
-// category editor writes to, so this can never drift from what's actually
-// configured. Subcategories with no rate of their own inherit their parent's.
-let categoryRows = [];
-try {
-  const catRes = await fetch(SUPABASE_URL + '/rest/v1/categories?select=id,name,parent_id,default_commission_percent,minimum_commission_percent&order=name.asc', { headers: { 'apikey': SUPABASE_KEY, 'Authorization': 'Bearer ' + authToken } });
-  categoryRows = catRes.ok ? await catRes.json() : [];
-} catch (e) {}
-const topLevel = categoryRows.filter(function(c) { return !c.parent_id && c.default_commission_percent != null; }).sort(function(a,b) { return (b.default_commission_percent||0) - (a.default_commission_percent||0); });
-const overlay = document.createElement('div');
-overlay.style.cssText = 'position:fixed; inset:0; background:rgba(15,10,30,0.75); z-index:9999; display:flex; align-items:center; justify-content:center; padding:20px;';
-function chargeRow(icon, label, value) {
-  return '<div style="display:flex; align-items:flex-start; gap:10px; padding:10px 0; border-bottom:1px solid #f0eef7;">' +
-    '<div style="font-size:18px; flex-shrink:0;">' + icon + '</div>' +
-    '<div style="flex:1;"><div style="font-size:11.5px; font-weight:700; color:#1e1b3a;">' + label + '</div><div style="font-size:11px; color:#374151; margin-top:1px;">' + value + '</div></div>' +
-  '</div>';
-}
-const ratesTableHtml = topLevel.map(function(c) {
-  return '<div style="display:flex; justify-content:space-between; padding:6px 0; border-bottom:1px solid #f6f5fb; font-size:11px;"><span style="color:#1e1b3a;">' + c.name + '</span><span style="font-weight:700; color:#7c3aed;">' + c.default_commission_percent + '%' + (c.minimum_commission_percent != null ? ' <span style=\"color:#4b5563; font-weight:400;\">(min ' + c.minimum_commission_percent + '%)</span>' : '') + '</span></div>';
-}).join('');
-overlay.innerHTML = '<div style="background:#fff; border-radius:20px; padding:0; max-width:440px; width:100%; max-height:88vh; overflow:hidden; display:flex; flex-direction:column;">' +
-'<div style="background:linear-gradient(90deg,#7c3aed,#ec4899); padding:20px 22px; color:#fff;">' +
-'<h3 style="font-size:16px; margin-bottom:4px;">📋 Before You Start Selling</h3>' +
-'<p style="font-size:11px; opacity:0.9;">Here\'s exactly what Graspion charges — so you can price your products correctly.</p>' +
-'</div>' +
-'<div style="padding:16px 22px; overflow-y:auto; flex:1;">' +
-chargeRow('💰', 'Commission', 'Category-based — starting at ' + (s.default_commission_percent || 10) + '% of sale value, varying by category. A subcategory follows its parent category\'s rate unless Graspion has set a specific rate for that subcategory.') +
-'<button type="button" id="viewRatesToggle" style="background:none; border:none; color:#7c3aed; font-size:11px; font-weight:700; padding:6px 0 10px; cursor:pointer;">View current category-wise rates ▾</button>' +
-'<div id="ratesTableWrap" style="display:none; background:#faf9fd; border-radius:10px; padding:10px 12px; margin-bottom:10px;">' + ratesTableHtml + '<div style="font-size:10px; color:#4b5563; margin-top:8px;">These are the standard rates per category. Your dashboard shows the exact rate that applies to each of your own products, since Graspion may occasionally set a different rate for a specific vendor or product type.</div></div>' +
-chargeRow('🧾', 'Taxes', 'GST ' + (s.gst_on_commission_percent || 18) + '% on commission · TCS ' + (s.tcs_percent != null ? s.tcs_percent : 1) + '% · TDS ' + (s.tds_percent != null ? s.tds_percent : 1) + '% — deducted from payout as per Indian tax law') +
-chargeRow('📦', 'Fulfillment & Delivery', '₹' + (s.fulfillment_handling_charge || 10) + ' handling per order · Delivery ₹' + (s.standard_delivery_charge || 40) + ' standard / ₹' + (s.instant_delivery_charge || 15) + ' instant (or real courier cost if higher)') +
-chargeRow('💳', 'Payment Gateway', (s.payment_gateway_fee_percent || 2) + '% fee on prepaid (online-paid) orders') +
-chargeRow('↩️', 'Returns / RTO', 'Commission refunded to you if it\'s the customer\'s fault · ₹' + (s.return_rto_charge_amount || 60) + ' RTO charge applies to you if it\'s your fault (defect/wrong item/damage)') +
-chargeRow('⚠️', 'Cancellation', (s.vendor_cancellation_penalty_percent || 5) + '% penalty if you cancel an order you already confirmed') +
-'</div>' +
-'<div style="padding:16px 22px; border-top:1px solid #f0eef7;">' +
-'<label style="display:flex; align-items:flex-start; gap:8px; font-size:11px; margin-bottom:9px; cursor:pointer;"><input type="checkbox" class="agreeBox" style="margin-top:2px;"><span>I have read and understood Graspion\'s commission structure and applicable charges above.</span></label>' +
-'<label style="display:flex; align-items:flex-start; gap:8px; font-size:11px; margin-bottom:9px; cursor:pointer;"><input type="checkbox" class="agreeBox" style="margin-top:2px;"><span>I understand a subcategory follows its parent category\'s commission rate unless Graspion has explicitly set a different rate for it.</span></label>' +
-'<label style="display:flex; align-items:flex-start; gap:8px; font-size:11px; margin-bottom:9px; cursor:pointer;"><input type="checkbox" class="agreeBox" style="margin-top:2px;"><span>I understand commission, taxes, fulfillment/delivery, payment gateway, and return/RTO/cancellation charges may be deducted or adjusted from my settlement as per Graspion\'s policies.</span></label>' +
-'<label style="display:flex; align-items:flex-start; gap:8px; font-size:11px; margin-bottom:14px; cursor:pointer;"><input type="checkbox" class="agreeBox" style="margin-top:2px;"><span>I agree to Graspion\'s Vendor Agreement and applicable policies.</span></label>' +
-'<div id="retroAgreeError" style="color:#dc2626; font-size:11px; margin-bottom:8px;"></div>' +
-'<button id="retroAgreeBtn" disabled style="width:100%; background:#d1d5db; color:#fff; border:none; padding:13px; border-radius:12px; font-weight:800; cursor:not-allowed; transition:background .2s;">I Agree & Continue</button>' +
-'</div>' +
-'</div>';
-document.body.appendChild(overlay);
-const viewRatesToggle = document.getElementById('viewRatesToggle');
-const ratesTableWrap = document.getElementById('ratesTableWrap');
-viewRatesToggle.addEventListener('click', function() {
-  const isOpen = ratesTableWrap.style.display === 'block';
-  ratesTableWrap.style.display = isOpen ? 'none' : 'block';
-  viewRatesToggle.textContent = isOpen ? 'View current category-wise rates ▾' : 'Hide category-wise rates ▴';
-});
-const agreeBoxes = overlay.querySelectorAll('.agreeBox');
-const agreeBtn = document.getElementById('retroAgreeBtn');
-function refreshAgreeBtnState() {
-  const allChecked = Array.prototype.every.call(agreeBoxes, function(cb) { return cb.checked; });
-  agreeBtn.disabled = !allChecked;
-  agreeBtn.style.background = allChecked ? 'linear-gradient(90deg,#7c3aed,#ec4899)' : '#d1d5db';
-  agreeBtn.style.cursor = allChecked ? 'pointer' : 'not-allowed';
-}
-agreeBoxes.forEach(function(cb) { cb.addEventListener('change', refreshAgreeBtnState); });
-document.getElementById('retroAgreeBtn').addEventListener('click', async function() {
-if (agreeBtn.disabled) return;
-const btn = this;
-btn.disabled = true; btn.textContent = 'Saving...';
-try {
-const insertRes = await fetch(SUPABASE_URL + '/rest/v1/vendor_agreements', { method: 'POST', headers: { 'apikey': SUPABASE_KEY, 'Authorization': 'Bearer ' + authToken, 'Content-Type': 'application/json', 'Prefer': 'return=representation' }, body: JSON.stringify({ vendor_id: currentVendor.id, application_email: currentVendor.email || null, agreement_snapshot: Object.assign({ snapshot_taken_at: new Date().toISOString(), agreement_version: 'v1.0', device_info: navigator.userAgent, category_rates_at_acceptance: topLevel.map(function(c) { return { name: c.name, default_commission_percent: c.default_commission_percent, minimum_commission_percent: c.minimum_commission_percent }; }) }, s) }) });
-const inserted = await insertRes.json();
-if (inserted[0]) {
-await fetch(SUPABASE_URL + '/rest/v1/vendors?id=eq.' + currentVendor.id, { method: 'PATCH', headers: { 'apikey': SUPABASE_KEY, 'Authorization': 'Bearer ' + authToken, 'Content-Type': 'application/json' }, body: JSON.stringify({ agreement_id: inserted[0].id }) });
-currentVendor.agreement_id = inserted[0].id;
-}
-overlay.remove();
-} catch (e) {
-document.getElementById('retroAgreeError').textContent = 'Could not save — please check your connection and try again.';
-btn.disabled = false; btn.textContent = 'I Agree & Continue';
-}
-});
 }
 let allVendors = [];
 let vendorProducts = [];
@@ -1203,7 +1109,7 @@ async function loginAsVendor(session) {
   populateSettingsForm();
   loadVendorData();
   loadCategoriesForVendor();
-  if (!currentVendor.agreement_id) checkAndShowRetroactiveAgreement();
+  checkSellerAgreement();
   document.getElementById('advancedToggle').addEventListener('click', function() {
     const fields = document.getElementById('advancedFields');
     const arrow = document.getElementById('advancedArrow');
@@ -2899,7 +2805,7 @@ function payCard(s, kind) {
   else if (s.status === 'delivered') when = '<b>Will be paid on ' + payDate(s.pay_on, true) + '</b><br>Delivered ' + payDate(s.delivered_on) + ' · return time ends ' + payDate(s.return_ends);
   else when = '<b>Not delivered yet.</b> The payment date shows here after delivery.';
   const cuts = payCuts(s), total = cuts.reduce(function(t, r) { return t + r[2]; }, 0);
-  return '<div class="payCard"><div class="payTop"><div><b class="payNo">' + paySafe(s.order_number || 'Order') + '</b>' + (items ? '<span class="payItem">' + paySafe(items) + '</span>' : '') + '</div><div class="payAmt' + (kind === 'other' ? ' zero' : '') + '">' + (est ? '<small>about</small>' : '') + payRs(s.payable_amount) + '</div></div>' +
+  return '<div class="payCard"><div class="payTop"><div><b class="payNo">' + paySafe(s.order_number || (Number(s.adjustment_amount) > 0 ? 'Money given back' : 'Order')) + '</b>' + (items ? '<span class="payItem">' + paySafe(items) + '</span>' : '') + '</div><div class="payAmt' + (kind === 'other' ? ' zero' : '') + '">' + (est ? '<small>about</small>' : '') + payRs(s.payable_amount) + '</div></div>' +
     '<div class="payWhen ' + tone + '">' + when + '</div>' +
     '<details class="payHow"><summary>Sale ' + payRs(s.sale_amount) + (total > 0 ? ' − cut ' + payRs(total) : ' · nothing cut') + '<span>See full calculation</span></summary><div class="payRow"><div>Customer paid</div><b>' + payRs(s.sale_amount) + '</b></div>' +
     cuts.map(function(r) { return '<div class="payRow cut"><div>' + r[0] + '<small>' + r[1] + '</small></div><b>' + (r[2] < 0 ? '+ ' + payRs(-r[2]) : '− ' + payRs(r[2])) + '</b></div>'; }).join('') +
@@ -4366,6 +4272,61 @@ function showFullForm(on) { document.getElementById('fullForm').hidden = !on; if
     const b = e.target.closest('[data-golive]'); if (!b) return; b.disabled = true; b.textContent = '⏳'; let ok = false;
     try { const r = await fetch(SUPABASE_URL + '/rest/v1/products?id=eq.' + b.getAttribute('data-golive'), { method: 'PATCH', headers: { 'apikey': SUPABASE_KEY, 'Authorization': 'Bearer ' + authToken, 'Content-Type': 'application/json', 'Prefer': 'return=representation' }, body: JSON.stringify({ status: 'active' }) }); ok = r.ok && (await r.json()).length === 1; } catch (x) {}
     if (!ok) { b.disabled = false; b.textContent = 'Put on sale'; alert('This did not save. Please try again.'); return; } loadVendorData();
+  });
+})();
+
+// ===== Seller agreement and papers =====
+let sgData = null;
+async function shrinkPaper(file) { // a clear photo of a paper, small enough to send on a slow phone
+  const url = URL.createObjectURL(file);
+  try { const img = await new Promise(function(ok, no) { const i = new Image(); i.onload = function() { ok(i); }; i.onerror = no; i.src = url; }), k = Math.min(1, 1600 / Math.max(img.width, img.height)), c = document.createElement('canvas'); c.width = Math.round(img.width * k); c.height = Math.round(img.height * k); const x = c.getContext('2d'); x.fillStyle = '#fff'; x.fillRect(0, 0, c.width, c.height); x.drawImage(img, 0, 0, c.width, c.height); return c.toDataURL('image/jpeg', 0.8); } catch (e) { return null; } finally { URL.revokeObjectURL(url); }
+}
+async function drawPapers(boxId) {
+  const box = document.getElementById(boxId); if (!box || !window.SellerAgreement) return;
+  const kinds = [['pan', 'PAN card', 'Needed before your first payment'], ['bank', 'Bank passbook or cheque', 'So the money goes to the right account'], ['gst', 'GST certificate', 'Only if you have a GST number'], ['shop', 'Shop photo', 'Front of your shop or work place']];
+  let have; try { have = await SellerAgreement.rpc(SUPABASE_KEY, authToken, 'vendor_papers'); } catch (e) { box.innerHTML = '<p class="qaSub">Your papers did not load. Please open this page again.</p>'; return; }
+  box.innerHTML = kinds.map(function(k) { return '<label class="pprRow' + (have[k[0]] ? ' done' : '') + '"><span>' + k[1] + '<small>' + (have[k[0]] ? 'Saved. Tap to change' : k[2]) + '</small></span><b>' + (have[k[0]] ? '✓ Saved' : 'Add photo') + '</b><input type="file" accept="image/*" data-paper="' + k[0] + '"></label>'; }).join('') + '<div class="qaErr" role="alert" hidden></div>';
+  box.querySelectorAll('[data-paper]').forEach(function(i) { i.addEventListener('change', async function() {
+    const f = i.files[0]; if (!f) return; const row = i.closest('.pprRow'), b = row.querySelector('b'), e = box.querySelector('.qaErr'), old = b.textContent; e.hidden = true; b.textContent = 'Saving…';
+    const img = await shrinkPaper(f); let ok = false; if (img) try { await SellerAgreement.rpc(SUPABASE_KEY, authToken, 'vendor_paper_save', { p_kind: i.getAttribute('data-paper'), p_image: img }); ok = true; } catch (x) {}
+    i.value = ''; if (ok) { row.classList.add('done'); b.textContent = '✓ Saved'; row.querySelector('small').textContent = 'Saved. Tap to change'; } else { b.textContent = old; e.textContent = 'This photo did not save. Please try again, or take a new photo.'; e.hidden = false; }
+  }); });
+}
+function sgShow(n) { [1, 2, 3].forEach(function(k) { document.getElementById('sg' + k).hidden = k !== n; document.getElementById('sgF' + k).hidden = k !== n; }); document.getElementById('sgNo').textContent = n < 3 ? n + ' of 2' : ''; document.getElementById('sgT').textContent = n < 3 ? 'Seller agreement' : 'Your papers'; document.getElementById('sgBack').style.visibility = n === 2 ? 'visible' : 'hidden'; document.getElementById('sgLater').hidden = n === 3 || !sgData || sgData.first_time; document.querySelector('#sg .qaBody').scrollTop = 0; }
+function sgClose() { document.getElementById('sg').hidden = true; document.body.style.overflow = ''; }
+function sgOpen() {
+  const a = sgData, S = SellerAgreement, c = a.charges; document.getElementById('sgCharges').innerHTML = S.charges(a);
+  const nw = document.getElementById('sgNew'); nw.hidden = !!a.first_time; nw.textContent = 'Our charges list or rules were updated. Please check them once and agree again.';
+  document.getElementById('sgRules').innerHTML = ['Photo, price and details of your product must be <b>true</b>.', 'Sell only genuine and legal items. Keep FSSAI or drug licence where needed.', 'Accept orders on time and pack them well.', 'Take back wrong, damaged or defective items.', 'Your payment comes every <b>' + S.DAY[c.payday] + '</b>, after delivery and the 7 day return time.', 'Use customer details only for their order.', 'If a charge goes up, we tell you first and ask again.'].map(function(t, i) { return '<div class="sgRule"><i>' + (i + 1) + '</i><div>' + t + '</div></div>'; }).join('');
+  document.getElementById('sgOk').checked = false; document.getElementById('sgName').value = ''; document.getElementById('sgErr').hidden = true; document.getElementById('sg').hidden = false; document.body.style.overflow = 'hidden'; sgShow(1);
+}
+async function checkSellerAgreement() {
+  if (!window.SellerAgreement) return; try { sgData = await SellerAgreement.load(SUPABASE_KEY, authToken); } catch (e) { return; }
+  if (!sgData || !sgData.charges) return; drawMyAgreement(); if (!sgData.needs_sign) return;
+  let wait = 0; try { wait = Number(localStorage.getItem('gr_sg_wait_' + sgData.key) || 0); } catch (e) {} if (!sgData.first_time && Date.now() < wait) return; sgOpen();
+}
+function drawMyAgreement() {
+  const box = document.getElementById('myAgreement'); if (!box || !sgData) return;
+  box.innerHTML = '<p class="qaSub" style="margin:0 0 10px;">' + (sgData.signed_at ? 'You agreed on ' + SellerAgreement.date(sgData.signed_at) + (sgData.signed_name ? ' as ' + SellerAgreement.esc(sgData.signed_name) : '') + '.' : 'You have not agreed yet.') + (sgData.needs_sign ? ' <b>A new version is waiting for you.</b>' : '') + '</p>' + (sgData.needs_sign ? '<button type="button" class="qaBtn" data-sgdo="open">Read and agree</button>' : '') + '<button type="button" class="qaBtn o" data-sgdo="read">Charges and rules</button>' + (sgData.signed_at ? '<button type="button" class="qaBtn o" data-sgdo="copy">My signed copy</button>' : '');
+}
+(function() {
+  const $ = function(i) { return document.getElementById(i); }; let mine = null;
+  $('sgNext').addEventListener('click', function() { sgShow(2); }); $('sgBack').addEventListener('click', function() { sgShow(1); }); $('sgRead').addEventListener('click', function() { SellerAgreement.modal('Full agreement', SellerAgreement.full(sgData)); });
+  $('sgLater').addEventListener('click', function() { try { localStorage.setItem('gr_sg_wait_' + sgData.key, Date.now() + 3 * 864e5); } catch (e) {} sgClose(); }); $('sgDone').addEventListener('click', sgClose);
+  $('sgAgree').addEventListener('click', async function() {
+    const b = this, e = $('sgErr'), say = function(t) { e.textContent = t; e.hidden = false; }; e.hidden = true;
+    if (!$('sgOk').checked) return say('Please tick the box first.'); if ($('sgName').value.trim().length < 3) { say('Please write your full name.'); $('sgName').focus(); return; }
+    b.disabled = true; b.textContent = 'Saving…';
+    try { await SellerAgreement.rpc(SUPABASE_KEY, authToken, 'seller_agreement_sign', { p_name: $('sgName').value, p_key: sgData.key }); mine = null; sgData = await SellerAgreement.load(SUPABASE_KEY, authToken); drawMyAgreement(); let have = {}; try { have = await SellerAgreement.rpc(SUPABASE_KEY, authToken, 'vendor_papers'); } catch (x) { have = { pan: true, bank: true }; } if (have.pan && have.bank) sgClose(); else { sgShow(3); drawPapers('sgPapers'); } }
+    catch (x) { if (x.message === 'CHANGED') { try { sgData = await SellerAgreement.load(SUPABASE_KEY, authToken); sgOpen(); } catch (y) {} } else say(x.message === 'NAME_NEEDED' ? 'Please write your full name.' : 'This did not save. Please check your internet and try again.'); }
+    b.disabled = false; b.textContent = 'I agree';
+  });
+  document.addEventListener('click', async function(ev) {
+    const t = ev.target.closest('[data-sgdo], #navSettings, [data-tab="settings"]'); if (!t) return; const d = t.getAttribute('data-sgdo');
+    if (!d) { if (!t.dataset.papers) { t.dataset.papers = '1'; drawPapers('myPapers'); } return; }
+    if (d === 'open') return sgOpen(); if (d === 'read') return SellerAgreement.modal('Charges and rules', SellerAgreement.full(sgData));
+    if (!mine) { t.disabled = true; try { const r = await fetch(SUPABASE_URL + '/rest/v1/vendor_agreements?vendor_id=eq.' + currentVendor.id + '&select=agreement_snapshot,agreed_at&order=agreed_at.desc&limit=1', { headers: { 'apikey': SUPABASE_KEY, 'Authorization': 'Bearer ' + authToken } }); mine = r.ok ? (await r.json())[0] : null; } catch (x) {} t.disabled = false; }
+    if (!mine) alert('Your copy did not load. Please try again.'); else if (!SellerAgreement.copy(mine)) alert('Your phone blocked the new page. Please tap the button once more.');
   });
 })();
 </script>
