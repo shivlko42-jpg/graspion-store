@@ -151,7 +151,7 @@ td { padding:9px 6px; border-bottom:1px solid #f7f6fb; font-weight:600; }
 <style id="desktopLook">
 .form-input, .panel{ scroll-margin-top:96px; }
 .side-group, #dashAllOrders{ display:none; }
-.side-item[data-page="dashboard"]{ --o:1; } .side-item[data-page="orders"]{ --o:3; } .side-item[data-page="prebookings"]{ --o:4; } .side-item[data-page="returns"]{ --o:5; } .side-item[data-page="dailysheet"]{ --o:6; } .side-item[data-page="delivery"]{ --o:7; } .side-item[data-page="products"]{ --o:9; } .side-item[data-page="categories"]{ --o:10; } .side-item[data-page="catalog"]{ --o:11; } .side-item[data-page="pairings"]{ --o:12; } .side-item[data-page="warehouses"]{ --o:13; } .side-item[data-page="ads"]{ --o:15; } .side-item[data-page="banners"]{ --o:16; } .side-item[data-page="homepage"]{ --o:17; } .side-item[data-page="coupons"]{ --o:18; } .side-item[data-page="reviews"]{ --o:19; } .side-item[data-page="vendors"]{ --o:21; } .side-item[data-page="customers"]{ --o:22; } .side-item[data-page="applications"]{ --o:23; } .side-item[data-page="staff"]{ --o:24; } .side-item[data-page="payments"]{ --o:26; } .side-item[data-page="reports"]{ --o:27; } .side-item[data-page="compliance"]{ --o:28; } .side-item[data-page="settings"]{ --o:29; }
+.side-item[data-page="dashboard"]{ --o:1; } .side-item[data-page="orders"]{ --o:3; } .side-item[data-page="prebookings"]{ --o:4; } .side-item[data-page="returns"]{ --o:5; } .side-item[data-page="dailysheet"]{ --o:6; } .side-item[data-page="delivery"]{ --o:7; } .side-item[data-page="products"]{ --o:9; } .side-item[data-page="categories"]{ --o:10; } .side-item[data-page="catalog"]{ --o:11; } .side-item[data-page="pairings"]{ --o:12; } .side-item[data-page="warehouses"]{ --o:13; } .side-item[data-page="ads"]{ --o:15; } .side-item[data-page="banners"]{ --o:16; } .side-item[data-page="homepage"]{ --o:17; } .side-item[data-page="coupons"]{ --o:18; } .side-item[data-page="reviews"]{ --o:19; } .side-item[data-page="vendors"]{ --o:21; } .side-item[data-page="customers"]{ --o:22; } .side-item[data-page="applications"]{ --o:23; } .side-item[data-page="staff"]{ --o:24; } .side-item[data-page="payments"]{ --o:26; } .side-item[data-page="tax"]{ --o:26; } .side-item[data-page="reports"]{ --o:27; } .side-item[data-page="compliance"]{ --o:28; } .side-item[data-page="settings"]{ --o:29; }
 .side-logo-wrap{ order:0; }
 /* ===== Computer screens only (1000px and wider) ===== */
 @media (min-width:1000px){
@@ -183,7 +183,7 @@ td { padding:9px 6px; border-bottom:1px solid #f7f6fb; font-weight:600; }
   body[data-apage="dashboard"] .main{ display:grid; grid-template-columns:repeat(12,minmax(0,1fr)); column-gap:18px; align-content:start; }
   body[data-apage="dashboard"] .main > *{ grid-column:1 / -1; order:9; }
   body[data-apage="dashboard"] .main > [data-section]:not([data-section~="dashboard"]):not(.panel-grid){ display:none !important; }
-  body[data-apage="dashboard"] .main > .topbar{ order:0; } body[data-apage="dashboard"] #pageDashboard{ order:1; } body[data-apage="dashboard"] #attnPanel{ order:2; }
+  body[data-apage="dashboard"] .main > .topbar{ order:0; } body[data-apage="dashboard"] #pageDashboard{ order:1; } body[data-apage="dashboard"] #attnPanel, body[data-apage="dashboard"] #taxRemind{ order:2; }
   body[data-apage="dashboard"] .main > .panel:has(#trendChart){ order:3; grid-column:span 8; } body[data-apage="dashboard"] .main > .panel:has(#snapPending){ order:3; grid-column:span 4; }
   body[data-apage="dashboard"] .panel:has(#snapPending) .kpi-grid{ grid-template-columns:1fr 1fr; gap:10px; } body[data-apage="dashboard"] .panel:has(#snapPending) .kpi-card{ padding:14px; } .panel:has(#snapPending) .kpi-val{ font-size:22px; }
   @media (max-width:1279px){ #pageDashboard{ grid-template-columns:repeat(3,1fr) !important; } .panel:has(#snapPending) .kpi-val{ font-size:18px !important; } }
@@ -247,7 +247,7 @@ td { padding:9px 6px; border-bottom:1px solid #f7f6fb; font-weight:600; }
   body:not([data-apage="dashboard"]) #insightsBox{ display:none; }
   #pageDashboard .kpi-card{ background:#fff !important; color:#1E1033; border:1px solid #ECE6F8; box-shadow:none; border-radius:18px; padding:15px; } #pageDashboard .kpi-label{ color:#6B5F86; font-size:12.5px; opacity:1; } .kpi-val{ font-size:23px !important; letter-spacing:-.5px; } #pageDashboard .kpi-card:first-child{ background:#5B21B6 !important; color:#fff; } #pageDashboard .kpi-card:first-child .kpi-label{ color:#E9DFFF; }
   .panel .kpi-grid .kpi-card{ box-shadow:none; border-radius:16px; } .panel .kpi-grid .kpi-card:nth-child(4n+1){ background:#FFF4DC !important; color:#7A4300 !important; } .panel .kpi-grid .kpi-card:nth-child(4n+2){ background:#E3F7EA !important; color:#0F5F31 !important; } .panel .kpi-grid .kpi-card:nth-child(4n+3){ background:#FDE8E8 !important; color:#96201D !important; } .panel .kpi-grid .kpi-card:nth-child(4n+4){ background:#E6F0FE !important; color:#1B4A93 !important; }
-  body[data-apage="dashboard"] .main{ display:flex; flex-direction:column; } body[data-apage="dashboard"] .main > *{ order:9; flex:0 0 auto; } body[data-apage="dashboard"] .main > .topbar{ order:0; } body[data-apage="dashboard"] #pageDashboard{ order:1; } body[data-apage="dashboard"] #attnPanel{ order:2; } body[data-apage="dashboard"] .main > .panel:has(#snapPending){ order:3; } body[data-apage="dashboard"] .main > .panel:has(#trendChart){ order:4; } body[data-apage="dashboard"] .panel-grid[data-section="orders vendors"]{ order:5; } body[data-apage="dashboard"] #insightsBox{ order:6; } body[data-apage="dashboard"] .main > .panel:has(#smartInsightsList), body[data-apage="dashboard"] .main > .panel:has(#lowStockList){ order:7; }
+  body[data-apage="dashboard"] .main{ display:flex; flex-direction:column; } body[data-apage="dashboard"] .main > *{ order:9; flex:0 0 auto; } body[data-apage="dashboard"] .main > .topbar{ order:0; } body[data-apage="dashboard"] #pageDashboard{ order:1; } body[data-apage="dashboard"] #attnPanel, body[data-apage="dashboard"] #taxRemind{ order:2; } body[data-apage="dashboard"] .main > .panel:has(#snapPending){ order:3; } body[data-apage="dashboard"] .main > .panel:has(#trendChart){ order:4; } body[data-apage="dashboard"] .panel-grid[data-section="orders vendors"]{ order:5; } body[data-apage="dashboard"] #insightsBox{ order:6; } body[data-apage="dashboard"] .main > .panel:has(#smartInsightsList), body[data-apage="dashboard"] .main > .panel:has(#lowStockList){ order:7; }
   body[data-apage="dashboard"] .main > [data-section]:not([data-section~="dashboard"]):not(.panel-grid){ display:none !important; }
   body[data-apage="dashboard"] .panel-grid[data-section="orders vendors"] > .panel:not(:has(#ordersBody)), body[data-apage="dashboard"] .panel-grid[data-section="customers"] > .panel:not(:has(#geoList)){ display:none; }
   body[data-apage="dashboard"] #ordersBody > tr:nth-child(n+5){ display:none !important; } body[data-apage="dashboard"] .panel:has(#ordersBody) > div:has(> #orderSearchInput), body[data-apage="dashboard"] #orderResultCount{ display:none !important; }
@@ -274,6 +274,13 @@ td { padding:9px 6px; border-bottom:1px solid #f7f6fb; font-weight:600; }
 .recShop{ border:1.5px solid #E4DBF6; border-radius:16px; padding:0 16px; margin-bottom:10px; } .recShop[open]{ padding-bottom:6px; } .recShop summary{ display:flex; justify-content:space-between; align-items:center; gap:12px; padding:14px 0; cursor:pointer; list-style:none; } .recShop summary::-webkit-details-marker{ display:none; } .recShop summary span{ flex:1; min-width:0; } .recShop summary b{ display:block; font-size:15.5px; color:#1E1033; overflow-wrap:anywhere; } .recShop summary small{ display:block; font-size:12.5px; color:#5F5876; margin-top:2px; } .recShop summary strong{ font-size:18px; color:#0F5F31; white-space:nowrap; } .recShop summary::after{ content:'▾'; color:#5B21B6; font-size:18px; } .recShop[open] summary::after{ content:'▴'; }
 .instFrom{ display:flex; flex-wrap:wrap; gap:8px; padding-bottom:12px; } .instFrom span{ background:#F6F2FE; border-radius:99px; padding:7px 12px; font-size:12.5px; color:#4A4060; } .payLine small{ overflow-wrap:anywhere; } .payLine small a{ color:#5B21B6; font-weight:700; }
 .recCsv{ width:100%; min-height:48px; margin-top:4px; border:none; border-radius:13px; background:#1E1033; color:#fff; font-size:14.5px; font-weight:800; font-family:inherit; cursor:pointer; }
+.taxOff{ display:none !important; } .taxP{ font-size:14px; line-height:1.5; color:#4A4060; margin:0 0 12px; } .taxL{ display:block; font-size:14px; font-weight:700; margin:10px 0 6px; color:#1E1033; } .taxBtn{ display:block; width:100%; max-width:420px; min-height:50px; border:none; border-radius:14px; background:#5B21B6; color:#fff; font-weight:800; font-size:15.5px; font-family:inherit; cursor:pointer; } .taxBtn.o{ background:#F1ECFA; color:#4C1D95; } .taxBtn:disabled{ opacity:.6; }
+.taxC{ border:1px solid #ECE6F8; border-radius:16px; padding:14px; margin-bottom:12px; } .taxC .h{ display:flex; justify-content:space-between; gap:12px; font-size:15.5px; font-weight:700; } .taxC .h b{ font-size:19px; white-space:nowrap; } .taxC small{ display:block; font-size:13.5px; line-height:1.5; color:#4A4060; margin-top:4px; } .taxC .late{ color:#B42318; font-weight:700; } .taxC .soon{ color:#8A4B08; font-weight:700; } .taxC .ok{ color:#0F5F31; font-weight:700; } .taxC .taxBtn{ margin-top:12px; } .taxC form{ margin-top:10px; } .taxC form .form-input{ width:100%; min-height:48px; font-size:16px; } .taxE{ color:#B42318; font-size:14px; font-weight:600; margin-top:10px; }
+.taxD{ border-top:1px solid #F1ECFA; } .taxD summary{ cursor:pointer; min-height:48px; display:flex; align-items:center; font-size:15px; font-weight:700; color:#4C1D95; } .taxD p{ font-size:14px; line-height:1.55; color:#374151; margin:0 0 14px; }
+.taxT{ width:100%; border-collapse:collapse; font-size:14px; } .taxT th, .taxT td{ text-align:left; padding:10px 6px; border-top:1px solid #F1ECFA; vertical-align:top; } .taxT th{ font-size:12.5px; color:#4A4060; border-top:none; }
+.repG{ display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:10px; } .repG > div{ background:#F6F2FE; border-radius:14px; padding:12px 14px; font-size:13px; color:#4A4060; } .repG b{ display:block; font-size:20px; color:#1E1033; letter-spacing:-.3px; overflow-wrap:anywhere; } @media(min-width:1000px){ .repG{ grid-template-columns:repeat(4,minmax(0,1fr)); } }
+.repSeg{ display:grid; grid-template-columns:1fr 1fr; gap:4px; background:#EFE8FC; border-radius:14px; padding:4px; margin-bottom:14px; max-width:420px; } .repSeg button{ min-height:44px; border:none; border-radius:11px; font-size:14.5px; font-weight:700; font-family:inherit; cursor:pointer; }
+@media(max-width:999px){ .main{ min-width:0; } .main > .panel{ min-width:0; max-width:100%; box-sizing:border-box; } }
 </style>
 </head>
 <body data-apage="dashboard">
@@ -369,6 +376,7 @@ Continue with Google
 <div class="side-item" data-page="delivery">🛵 Routix Riders</div>
 <div class="side-item" data-page="customers">👥 Customers</div>
 <div class="side-item" data-page="payments">💰 Payments</div>
+<div class="side-item" data-page="tax">🧾 Government Tax</div>
 <div class="side-item" data-page="reports">📈 Reports</div>
 <div class="side-item" data-page="compliance">⚖️ Compliance</div>
 <div class="side-item" data-page="warehouses">🏬 Dark Stores</div>
@@ -390,7 +398,7 @@ Continue with Google
 <div class="side-group" data-pages="products categories catalog pairings warehouses" style="--o:8">Products</div>
 <div class="side-group" data-pages="ads banners homepage coupons reviews" style="--o:14">Marketing</div>
 <div class="side-group" data-pages="vendors customers applications staff" style="--o:20">People</div>
-<div class="side-group" data-pages="payments reports compliance settings" style="--o:25">Money and settings</div>
+<div class="side-group" data-pages="payments tax reports compliance settings" style="--o:25">Money and settings</div>
 <button class="logout-btn" id="logoutBtn">Logout</button>
 </div>
 <div class="main">
@@ -600,29 +608,36 @@ Continue with Google
 <div class="empty-state" id="payoutEmpty" style="display:none;">No payout data yet</div>
 </div>
 
+<div class="panel taxOff" data-section="dashboard" id="taxRemind" style="border:2px solid #B45309;"><h3 id="taxRemindT" style="margin-bottom:4px;"></h3><div id="taxRemindS" style="font-size:14px; line-height:1.45; color:#374151;"></div><button type="button" class="taxBtn" id="taxRemindGo" style="margin-top:12px;">Open Government Tax</button></div>
+<div class="panel" data-section="tax"><h3>Tax to deposit</h3><p class="taxP">Money you cut from shops, or collected on your commission. It has to go to the government by the date shown.</p><div id="taxDue"><p class="taxP">Loading…</p></div></div>
+<div class="panel" data-section="tax"><h3>File for your CA</h3><p class="taxP">One file with every sale, shop name, GST number, PAN, tax cut and challan numbers.</p><label class="taxL" for="taxMonth">Month</label><select class="form-input" id="taxMonth" style="width:100%;"></select><button type="button" class="taxBtn" id="taxFile" style="margin-top:12px;">Download file for CA</button><p class="taxP" id="taxFileMsg" role="status"></p></div>
+<div class="panel" data-section="tax"><h3>Past months</h3><div id="taxPast"></div></div>
+<div class="panel" data-section="tax"><h3>Tax rates used now</h3><div id="taxRules"></div></div>
+<div class="panel" data-section="tax"><h3>What each tax means</h3>
+<details class="taxD"><summary>GST on your commission</summary><p>You charge shops a commission. 18% GST is added to it. You show it in your monthly GST return (GSTR-3B) by the 20th of the next month. Your CA can subtract the GST you paid on your own bills, so the cash you pay may be less.</p></details>
+<details class="taxD"><summary>GST cut from shops (TCS)</summary><p>A website that sells for other shops cuts a small GST amount from their sale and files GSTR-8 by the 10th of the next month. The shop gets this money back in its own GST account. It needs a separate TCS registration, and it cannot be paid from your input GST.</p></details>
+<details class="taxD"><summary>Income tax cut from shops (TDS)</summary><p>A small income tax amount cut from the shop's sale. Deposit it by the 7th of the next month (for March, by 30 April) and file the return every 3 months: 31 July, 31 October, 31 January and 31 May. The shop sees it against its PAN.</p></details>
+<details class="taxD"><summary>GST on your own shop's sales</summary><p id="taxOwn"></p></details></div>
 <div class="panel" data-section="reports" id="mktPanel">
-<h3>📣 Marketing Report <span style="font-size:12px; font-weight:600; color:#6b7280;">· where orders and sign-ups come from</span></h3>
-<div style="display:flex; flex-wrap:wrap; gap:8px; align-items:center; margin:8px 0 12px;">
-<select id="mktPeriod" class="form-input" style="width:auto;"><option value="7">Last 7 days</option><option value="30" selected>Last 30 days</option><option value="90">Last 90 days</option><option value="3650">All time</option></select>
-<select id="mktTouch" class="form-input" style="width:auto;"><option value="last">Credit: last ad/link (default)</option><option value="first">Credit: first time they found us</option></select>
-<label style="font-size:12.5px;">Meta spend ₹ <input id="mktSpendMeta" type="number" min="0" class="form-input" style="width:100px; display:inline-block;"></label>
-<label style="font-size:12.5px;">Google spend ₹ <input id="mktSpendGoogle" type="number" min="0" class="form-input" style="width:100px; display:inline-block;"></label>
-<button id="mktRun" class="login-btn" style="width:auto; padding:8px 16px;">Show</button>
-<button id="mktCsv" style="background:#f3f4f6; border:none; padding:8px 12px; border-radius:8px; font-weight:700; cursor:pointer;">⬇ CSV</button>
-</div>
-<div id="mktSummary" style="font-size:13px; margin-bottom:8px;"></div>
-<div style="overflow-x:auto;"><table style="width:100%; border-collapse:collapse; font-size:13px;" id="mktTable"></table></div>
-<div style="font-size:11.5px; color:#4b5563; margin-top:8px;">Tip: give every ad link UTM tags, e.g. graspion.in/?utm_source=meta&amp;utm_medium=cpc&amp;utm_campaign=vendor_recruit_oct. Orders without tags show as "direct" or by the site they came from.</div>
+<h3>Where do your orders come from?</h3>
+<p class="taxP">See which ad or website brings orders and new sign-ups.</p>
+<select id="mktPeriod" class="form-input" style="width:100%; max-width:420px;" aria-label="Period"><option value="7">Last 7 days</option><option value="30" selected>Last 30 days</option><option value="90">Last 90 days</option><option value="3650">From the start</option></select>
+<div id="mktSummary" style="margin:14px 0 6px;"></div>
+<div id="mktTable"></div>
+<details class="taxD"><summary>Did my ads earn or lose money?</summary>
+<p>Write how much you spent on ads in this period. You will see the cost of one order.</p>
+<label class="taxL" for="mktSpendMeta">Facebook and Instagram ads (₹)</label><input id="mktSpendMeta" type="number" min="0" inputmode="numeric" class="form-input" style="width:100%; max-width:420px;">
+<label class="taxL" for="mktSpendGoogle">Google ads (₹)</label><input id="mktSpendGoogle" type="number" min="0" inputmode="numeric" class="form-input" style="width:100%; max-width:420px;">
+<label class="taxL" for="mktTouch">If a customer came many times, count the order for</label><select id="mktTouch" class="form-input" style="width:100%; max-width:420px;"><option value="last">The last ad they opened</option><option value="first">The first ad they opened</option></select>
+<button id="mktRun" type="button" class="taxBtn" style="margin:14px 0;">Show result</button></details>
+<button id="mktCsv" type="button" class="taxBtn o" style="margin-top:12px;">Download this report</button>
 </div>
 <div class="panel" data-section="reports">
-<h3>📈 Business Reports <span style="font-size:10px;color:#5F5876;font-weight:400;">(Super Admin only)</span></h3>
-<p style="font-size:11px; color:#5F5876; margin-bottom:12px;">GMV, commission earned, orders, and new vendors — grouped by quarter or year.</p>
-<div style="display:flex; gap:8px; margin-bottom:14px;">
-<button id="reportTabQuarterly" data-reporttab="quarterly" style="flex:1; background:#7c3aed; color:#fff; border:none; padding:9px; border-radius:10px; font-size:12px; font-weight:700; cursor:pointer;">Quarterly</button>
-<button id="reportTabYearly" data-reporttab="yearly" style="flex:1; background:#f3f1f8; color:#6b7280; border:none; padding:9px; border-radius:10px; font-size:12px; font-weight:700; cursor:pointer;">Yearly</button>
-</div>
+<h3>Business total</h3>
+<p class="taxP">Total sale, your commission, orders and new shops. Only delivered orders are counted.</p>
+<div class="repSeg"><button type="button" id="reportTabQuarterly" data-reporttab="quarterly">Every 3 months</button><button type="button" id="reportTabYearly" data-reporttab="yearly">Every year</button></div>
 <div id="reportTable"></div>
-<div class="empty-state" id="reportEmpty" style="display:none;">No settlement data yet to report on</div>
+<div class="empty-state" id="reportEmpty" style="display:none;">No delivered order yet</div>
 </div>
 
 <div class="panel" data-section="compliance">
@@ -1672,19 +1687,11 @@ const table = document.getElementById('reportTable');
 const empty = document.getElementById('reportEmpty');
 if (!res.ok || rows.length === 0) { empty.style.display = 'block'; table.innerHTML = ''; return; }
 empty.style.display = 'none';
-table.innerHTML = '<table style="width:100%; border-collapse:collapse; font-size:11.5px;">' +
-'<tr style="background:#faf9fd; text-align:left;"><th style="padding:8px;">Period</th><th style="padding:8px;">GMV</th><th style="padding:8px;">Commission</th><th style="padding:8px;">Orders</th><th style="padding:8px;">New Vendors</th><th style="padding:8px;">Payable to Vendors</th></tr>' +
-rows.map(function(r) {
-return '<tr style="border-top:1px solid #f0eef7;"><td style="padding:8px; font-weight:700;">' + r.period_label + '</td>' +
-'<td style="padding:8px;">₹' + Number(r.total_gmv).toLocaleString('en-IN') + '</td>' +
-'<td style="padding:8px; color:#7c3aed;">₹' + Number(r.total_commission).toLocaleString('en-IN') + '</td>' +
-'<td style="padding:8px;">' + r.total_orders + '</td>' +
-'<td style="padding:8px;">' + r.new_vendors + '</td>' +
-'<td style="padding:8px; color:#15803d;">₹' + Number(r.total_payable_to_vendors).toLocaleString('en-IN') + '</td></tr>';
-}).join('') + '</table>';
+const rp = function(n) { return '₹' + Math.round(Number(n) || 0).toLocaleString('en-IN'); }, cell = function(v, t) { return '<div><b>' + v + '</b>' + t + '</div>'; };
+table.innerHTML = rows.map(function(r) { return '<div style="margin-bottom:18px;"><div style="font-size:15.5px; font-weight:800; margin-bottom:8px;">' + adminEsc(r.period_label) + '</div><div class="repG">' + cell(rp(r.total_gmv), 'Total sale') + cell(rp(r.total_commission), 'Your commission') + cell(rp(r.total_payable_to_vendors), 'For the shops') + cell(Number(r.total_orders), 'Orders') + cell(Number(r.new_vendors), 'New shops') + '</div></div>'; }).join('');
 } catch (err) {
 document.getElementById('reportEmpty').style.display = 'block';
-document.getElementById('reportEmpty').textContent = 'Could not load report (Super Admin access required)';
+document.getElementById('reportEmpty').textContent = 'The report did not load. Only the owner can see it.';
 }
 }
 document.getElementById('reportTabQuarterly').addEventListener('click', function() { loadBusinessReport('quarterly'); });
@@ -2235,7 +2242,7 @@ const roleSections = {
 orders_manager: ['dashboard','orders','prebookings','dailysheet','delivery','returns','customers','reviews'],
 inventory_manager: ['dashboard','products','warehouses','categories','pairings','catalog'],
 marketing_manager: ['dashboard','banners','pairings','ads','settings','coupons','homepage'],
-finance_manager: ['dashboard','payments','vendors','returns'],
+finance_manager: ['dashboard','payments','tax','vendors','returns'],
 support_staff: ['dashboard','orders','customers','applications','vendors','products','catalog','reviews'],
 category_manager: ['dashboard','products','categories','catalog','pairings'],
 category_executive: ['dashboard','products','categories','catalog']
@@ -3491,7 +3498,7 @@ function settingRowHtml(s) {
 }
 
 const groupedKeys = groups.flatMap(function(g) { return g.keys; });
-const ungrouped = allSettings.filter(function(s) { return groupedKeys.indexOf(s.key) === -1; });
+const ungrouped = allSettings.filter(function(s) { return groupedKeys.indexOf(s.key) === -1 && s.key !== 'tax_rules'; });
 
 list.innerHTML = groups.map(function(g, idx) {
   const rows = g.keys.map(function(k) { return allSettings.find(function(s) { return s.key === k; }); }).filter(Boolean);
@@ -5135,20 +5142,17 @@ async function loadMarketingReport() {
   mktRows = r.ok ? await r.json() : [];
   const sum = function(src, k) { return mktRows.filter(function(x) { return !src || src.indexOf(x.source) !== -1; }).reduce(function(t, x) { return t + Number(x[k] || 0); }, 0); };
   const metaSrc = ['meta', 'facebook', 'instagram'], googleSrc = ['google'];
-  const line = function(name, src, spend) {
-    const o = sum(src, 'orders'), rev = sum(src, 'revenue'), sg = sum(src, 'vendor_signups') + sum(src, 'rider_signups');
-    return '<div style="display:inline-block; background:#f5f3ff; border-radius:10px; padding:8px 12px; margin:0 8px 8px 0;"><b>' + name + '</b>: ' + o + ' orders · ₹' + Math.round(rev).toLocaleString('en-IN') + ' · ' + sg + ' sign-ups' +
-      (spend ? ' · spend ₹' + spend.toLocaleString('en-IN') + ' → <b>₹' + (o ? Math.round(spend / o) : '—') + '/order</b>, <b>₹' + (sg ? Math.round(spend / sg) : '—') + '/sign-up</b>, ROAS <b>' + (spend ? (rev / spend).toFixed(1) : '—') + '×</b>' : '') + '</div>';
-  };
-  document.getElementById('mktSummary').innerHTML = line('All sources', null, 0) + line('Meta', metaSrc, spendMeta) + line('Google', googleSrc, spendGoogle);
-  const th = function(t) { return '<th style="text-align:left; padding:8px; border-bottom:2px solid #e5e7eb; white-space:nowrap;">' + t + '</th>'; };
-  const td = function(t) { return '<td style="padding:8px; border-bottom:1px solid #f0eef7; white-space:nowrap;">' + t + '</td>'; };
-  document.getElementById('mktTable').innerHTML = '<tr>' + ['Source', 'Medium', 'Campaign', 'Orders', 'Revenue', 'Delivered', 'Cancelled', 'Vendor sign-ups', 'Rider sign-ups'].map(th).join('') + '</tr>' +
-    (mktRows.length ? mktRows.map(function(x) { return '<tr>' + [x.source, x.medium, x.campaign, x.orders, '₹' + Math.round(x.revenue).toLocaleString('en-IN'), x.delivered, x.cancelled, x.vendor_signups, x.rider_signups].map(function(v) { return td(String(v).replace(/</g, '&lt;')); }).join('') + '</tr>'; }).join('') : '<tr><td colspan="9" style="padding:12px; color:#6b7280;">No orders or sign-ups in this period yet.</td></tr>');
+  const rp = function(n) { return '₹' + Math.round(n).toLocaleString('en-IN'); }, cell = function(v, t) { return '<div><b>' + v + '</b>' + t + '</div>'; };
+  const ad = function(name, src, spend) { if (!spend) return ''; const o = sum(src, 'orders'), rev = sum(src, 'revenue'); return '<p class="taxP" style="margin-top:12px;"><b>' + name + ':</b> spent ' + rp(spend) + ', got ' + o + (o === 1 ? ' order' : ' orders') + ' worth ' + rp(rev) + '. ' + (o ? 'One order cost you <b>' + rp(spend / o) + '</b> in ads.' : 'No order from it yet.') + '</p>'; };
+  document.getElementById('mktSummary').innerHTML = '<div class="repG">' + cell(sum(null, 'orders'), 'Orders') + cell(rp(sum(null, 'revenue')), 'Order value') + cell(sum(null, 'vendor_signups'), 'New shops') + cell(sum(null, 'rider_signups'), 'New riders') + '</div>' + ad('Facebook and Instagram ads', metaSrc, spendMeta) + ad('Google ads', googleSrc, spendGoogle);
+  const names = { meta: 'Facebook or Instagram', facebook: 'Facebook', instagram: 'Instagram', google: 'Google', direct: 'Opened graspion.in directly', whatsapp: 'WhatsApp' }, blank = function(v) { return !v || ['none', '(none)', 'direct', '-', '—', '(not set)'].indexOf(String(v).toLowerCase()) !== -1; };
+  document.getElementById('mktTable').innerHTML = mktRows.length ? mktRows.map(function(x) {
+    const more = [x.delivered + ' delivered', x.cancelled + ' cancelled']; if (Number(x.vendor_signups)) more.push(x.vendor_signups + (Number(x.vendor_signups) === 1 ? ' new shop' : ' new shops')); if (Number(x.rider_signups)) more.push(x.rider_signups + (Number(x.rider_signups) === 1 ? ' new rider' : ' new riders'));
+    return '<div class="payLine"><div><b>' + adminEsc(names[String(x.source).toLowerCase()] || x.source) + '</b><small>' + (blank(x.campaign) ? '' : 'Ad: ' + adminEsc(x.campaign) + '<br>') + more.join(' · ') + '</small></div><b>' + x.orders + (Number(x.orders) === 1 ? ' order' : ' orders') + '<small style="text-align:right;">' + rp(x.revenue) + '</small></b></div>'; }).join('') : '<p class="taxP">No orders or sign-ups in this period yet.</p>';
 }
 (function initMarketing() {
   try { const sp = JSON.parse(localStorage.getItem('gr_mkt_spend') || '{}'); if (sp.m) document.getElementById('mktSpendMeta').value = sp.m; if (sp.g) document.getElementById('mktSpendGoogle').value = sp.g; } catch (e) {}
-  const run = document.getElementById('mktRun'); if (run) run.addEventListener('click', loadMarketingReport);
+  const run = document.getElementById('mktRun'); if (run) run.addEventListener('click', loadMarketingReport); document.getElementById('mktPeriod').addEventListener('change', loadMarketingReport);
   const csv = document.getElementById('mktCsv');
   if (csv) csv.addEventListener('click', function() {
     const head = ['source', 'medium', 'campaign', 'orders', 'revenue', 'delivered', 'cancelled', 'vendor_signups', 'rider_signups'];
@@ -5247,6 +5251,83 @@ document.addEventListener('click', async function(e) {
   const pg = e.target.closest && e.target.closest('[data-page="delivery"]'); if (pg) setTimeout(loadRiderWallets, 300);
 });
 setTimeout(loadRiderWallets, 5000);
+
+// ===== Government tax =====
+(function() {
+  const $ = function(i) { return document.getElementById(i); }; let rep = null;
+  const NAME = { gst_commission: 'GST on your commission', tcs: 'GST cut from shops (TCS)', tds: 'Income tax cut from shops (TDS)' };
+  const rs = function(n) { return '₹' + Number(n || 0).toLocaleString('en-IN', { minimumFractionDigits: Number(n) % 1 ? 2 : 0, maximumFractionDigits: 2 }); };
+  const mon = function(d) { return new Date(d + 'T00:00:00').toLocaleDateString('en-IN', { month: 'long', year: 'numeric' }); }, day = function(d) { return new Date(d + 'T00:00:00').toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' }); };
+  const rest = function(x) { return Math.round((x.due - x.paid) * 100) / 100; };
+  // GST on commission can be partly paid with input GST, so one entry closes the month
+  const done = function(x) { return x.kind === 'gst_commission' ? x.paid > 0 : rest(x) <= 0; };
+  const running = function(x) { return x.m.slice(0, 7) === rep.today.slice(0, 7); };
+  const gap = function(x) { return Math.round((new Date(x.by_date) - new Date(rep.today)) / 864e5); };
+  async function call(name, body) {
+    const r = await fetch(SUPABASE_URL + '/rest/v1/rpc/' + name, { method: 'POST', headers: { 'apikey': SUPABASE_KEY, 'Authorization': 'Bearer ' + authToken, 'Content-Type': 'application/json' }, body: JSON.stringify(body || {}) });
+    const t = await r.text(); let d = null; try { d = t ? JSON.parse(t) : null; } catch (e) {} if (!r.ok) throw new Error((d && d.message) || 'FAILED'); return d;
+  }
+  const MSG = { BAD_DATE: 'Please check the date. It cannot be in the future, or before the tax month.', CHALLAN_NEEDED: 'Please write the challan number.', CHALLAN_USED: 'This challan number is already saved for this tax.', BAD_AMOUNT: 'Please check the amount.', NOT_ALLOWED: 'Your login cannot do this.' };
+  const say = function(e) { return MSG[e.message] || 'This did not save. Please try again.'; };
+  function when(x) { const g = gap(x); return running(x) ? '<span>This month so far. Deposit by ' + day(x.by_date) + '</span>' : g < 0 ? '<span class="late">Last date was ' + day(x.by_date) + '</span>' : '<span class="' + (g <= 7 ? 'soon' : '') + '">Deposit by ' + day(x.by_date) + (g === 0 ? ' (today)' : g <= 7 ? ' (' + g + (g === 1 ? ' day' : ' days') + ' left)' : '') + '</span>'; }
+  function challans(x) { return rep.payments.filter(function(p) { return p.kind === x.kind && p.month === x.m; }).map(function(p) { return '<small class="ok">✓ ' + rs(p.amount) + ' on ' + day(p.paid_on) + ' · Challan ' + adminEsc(p.challan) + (rep.owner ? ' <button type="button" data-taxdel="' + p.id + '" style="background:none; border:none; color:#B42318; font-weight:700; min-height:36px; cursor:pointer;">Remove</button>' : '') + '</small>'; }).join(''); }
+  function card(x, open) { return '<div class="taxC"><div class="h"><span>' + NAME[x.kind] + '</span><b>' + rs(open ? rest(x) : x.due) + '</b></div><small>' + mon(x.m) + ' · ' + (open ? when(x) : '<span class="ok">Deposited</span>') + '</small>' + challans(x) + (open && !running(x) && rep.can_save ? '<button type="button" class="taxBtn" data-taxpay="' + x.kind + '|' + x.m + '">Mark as deposited</button>' : '') + '</div>'; }
+  function draw() {
+    const open = rep.rows.filter(function(x) { return !done(x); }), old = rep.rows.filter(done);
+    $('taxDue').innerHTML = open.length ? open.map(function(x) { return card(x, true); }).join('') : '<p class="taxP">Nothing to deposit now.</p>';
+    $('taxPast').innerHTML = old.length ? old.map(function(x) { return card(x, false); }).join('') : '<p class="taxP">No deposit is saved yet.</p>';
+    const keepM = $('taxMonth').value, ms = rep.rows.map(function(x) { return x.m; }).concat(rep.own_sales.map(function(x) { return x.m; }), [rep.today.slice(0, 8) + '01']).filter(function(m, i, a) { return a.indexOf(m) === i; }).sort().reverse();
+    $('taxMonth').innerHTML = ms.map(function(m) { return '<option value="' + m + '">' + mon(m) + '</option>'; }).join(''); if (ms.indexOf(keepM) !== -1) $('taxMonth').value = keepM; else if (rep.rows.length) $('taxMonth').value = rep.rows[0].m;
+    $('taxOwn').textContent = (rep.own_sales.length ? rep.own_sales.slice(0, 3).map(function(x) { return mon(x.m) + ': ' + rs(x.gst) + ' GST in delivered orders.'; }).join(' ') : 'No order of your own shop is delivered yet.') + ' It goes in the same monthly GST return (GSTR-3B).';
+    const nw = rep.mode === 'new', c = function(t) { return '<td>' + t + '</td>'; };
+    $('taxRules').innerHTML = '<table class="taxT"><tr><th></th><th>Used now</th><th>Today\'s rule</th></tr>' +
+      '<tr>' + c('<b>TCS</b>') + c(rep.tcs_percent + '%' + (nw ? ', without GST' : ' of the full bill')) + c('0.5% of the price without GST') + '</tr><tr>' + c('<b>TDS</b>') + c(rep.tds_percent + '%') + c('0.1%. None for a single owner selling up to ₹5 lakh a year') + '</tr><tr>' + c('<b>Your own shop</b>') + c(nw ? 'Not cut' : 'Cut') + c('No TCS on your own goods') + '</tr></table>' +
+      '<p class="taxP" style="margin-top:12px;">' + (nw ? 'Today\'s rules are on. Old orders keep the tax that was already cut.' : 'The rates used now are older and higher. Show this table to your CA first. When your CA agrees, turn on today\'s rules here.') + '</p>' +
+      (rep.owner ? '<button type="button" class="taxBtn' + (nw ? ' o' : '') + '" id="taxSwitch">' + (nw ? 'Go back to the old rates' : 'My CA agrees: use today\'s rules') + '</button>' : '') +
+      (rep.shops_without_gstin.length ? '<p class="taxE">No GST number saved for: ' + rep.shops_without_gstin.map(adminEsc).join(', ') + '</p>' : '');
+    const late = open.filter(function(x) { return !running(x) && gap(x) <= 7; }), box = $('taxRemind'); box.classList.toggle('taxOff', !late.length);
+    if (late.length) { const past = late.filter(function(x) { return gap(x) < 0; }).length; $('taxRemindT').textContent = past ? 'Government tax: the date has passed' : 'Government tax: the date is near'; $('taxRemindS').innerHTML = late.map(function(x) { return NAME[x.kind] + ' ' + rs(rest(x)) + ', ' + day(x.by_date); }).join('<br>') + '<br>Already deposited? Mark it there.'; }
+  }
+  async function load() {
+    if (!currentAdmin || ['super_admin', 'finance_manager'].indexOf(currentAdmin.role) === -1) return;
+    try { const d = await call('admin_tax_report'); if (!d || !d.rows) throw new Error('FAILED'); rep = d; draw(); } catch (e) { $('taxDue').innerHTML = '<p class="taxE">' + (e.message === 'NOT_ALLOWED' ? MSG.NOT_ALLOWED : 'The tax page did not load. Please open it again.') + '</p>'; }
+  }
+  window.loadTaxPage = load;
+  document.addEventListener('click', async function(e) {
+    const t = e.target.closest('[data-page="tax"], [data-taxpay], [data-taxdel], #taxSwitch, #taxRemindGo, #taxFile'); if (!t) return;
+    if (t.matches('[data-page="tax"]')) return load();
+    if (t.id === 'taxRemindGo') { navigateToPage('tax'); return load(); }
+    if (t.hasAttribute('data-taxpay')) {
+      const k = t.getAttribute('data-taxpay').split('|'), x = rep.rows.find(function(z) { return z.kind === k[0] && z.m === k[1]; }), f = document.createElement('form');
+      f.innerHTML = '<label class="taxL">Amount<input class="form-input" name="a" type="number" step="0.01" min="0.01" required value="' + rest(x) + '"></label>' + (x.kind === 'gst_commission' ? '<small>Write the full GST amount shown in the return, even if part of it was paid from input GST.</small>' : '') + '<label class="taxL">Date of deposit<input class="form-input" name="d" type="date" required max="' + rep.today + '" value="' + rep.today + '"></label><label class="taxL">' + (x.kind === 'gst_commission' ? 'Challan or ARN number' : 'Challan number') + '<input class="form-input" name="c" required minlength="4" maxlength="60" autocomplete="off"></label><div class="taxE" role="alert"></div><button class="taxBtn">Save</button>';
+      t.replaceWith(f); f.elements.c.focus();
+      f.addEventListener('submit', async function(ev) { ev.preventDefault(); const b = f.querySelector('button'); b.disabled = true; f.querySelector('.taxE').textContent = ''; try { await call('admin_tax_paid', { p_kind: x.kind, p_month: x.m, p_amount: Number(f.elements.a.value), p_paid_on: f.elements.d.value, p_challan: f.elements.c.value }); await load(); } catch (er) { b.disabled = false; f.querySelector('.taxE').textContent = say(er); } });
+    } else if (t.hasAttribute('data-taxdel')) {
+      if (!confirm('Remove this deposit entry? Do this only if it was written by mistake.')) return; t.disabled = true; try { await call('admin_tax_paid_remove', { p_id: t.getAttribute('data-taxdel') }); await load(); } catch (er) { t.disabled = false; alert(say(er)); }
+    } else if (t.id === 'taxSwitch') {
+      const nw = rep.mode !== 'new';
+      if (!confirm(nw ? 'Has your CA agreed to these rates?\n\nFrom now on: TCS 0.5% of the price without GST, TDS 0.1%, and nothing cut from your own shop.\n\nOld orders do not change.' : 'Go back to 1% TCS and 1% TDS on the full bill?')) return;
+      t.disabled = true; try { await call('admin_tax_rules', { p_mode: nw ? 'new' : 'old' }); if (typeof allSettings !== 'undefined') allSettings.forEach(function(s) { if (s.key === 'tcs_percent') s.value = nw ? 0.5 : 1; if (s.key === 'tds_percent') s.value = nw ? 0.1 : 1; }); renderSettings(); await load(); } catch (er) { t.disabled = false; alert(say(er)); }
+    } else if (t.id === 'taxFile') {
+      const m = $('taxMonth').value, end = new Date(Number(m.slice(0, 4)), Number(m.slice(5, 7)), 0), to = m.slice(0, 8) + String(end.getDate()).padStart(2, '0'), out = $('taxFileMsg'); t.disabled = true; out.textContent = 'Making the file…';
+      try {
+        const L = await call('admin_tax_lines', { p_from: m, p_to: to }), In = function(d) { return d >= m && d <= to; }, n = function(v) { return v == null ? '' : Number(v); };
+        const rows = [['Graspion tax file', mon(m), 'Graspion GSTIN', rep.platform_gstin], ['Tax rates used', rep.mode === 'new' ? 'TCS on price without GST, TDS on bill' : 'TCS and TDS on full bill', 'TCS % now', rep.tcs_percent, 'TDS % now', rep.tds_percent], [],
+          ['Tax', 'Amount', 'Last date', 'Deposited', 'Left', 'Challan']];
+        rep.rows.filter(function(x) { return x.m === m; }).forEach(function(x) { rows.push([NAME[x.kind], x.due, x.by_date, x.paid, done(x) ? 0 : rest(x), rep.payments.filter(function(p) { return p.kind === x.kind && p.month === m; }).map(function(p) { return p.challan + ' (' + p.paid_on + ', ' + p.amount + ')'; }).join('; ')]); });
+        const own = rep.own_sales.find(function(x) { return x.m === m; }); if (own) rows.push(['GST in own shop delivered orders', own.gst]);
+        rows.push([], ['Shop', 'GSTIN', 'PAN', 'Own shop', 'Order', 'Invoice', 'Sale date', 'Payment calculated on', 'Bill amount', 'Price without GST', 'Commission', 'GST on commission', 'TCS', 'TDS', 'Handling', 'Delivery', 'Online payment charge', 'Ads', 'Returned']);
+        const sum = [0, 0, 0, 0]; L.forEach(function(x) { const c = In(x.cut_date), a = [c ? n(x.commission) : 0, c ? n(x.gst_on_commission) : 0, In(x.sale_date) ? n(x.tcs) : 0, c ? n(x.tds) : 0]; a.forEach(function(v, i) { sum[i] += v || 0; });
+          rows.push([x.shop, x.gstin, x.pan, x.own_shop ? 'Yes' : 'No', x.order_number, x.invoice_number, x.sale_date, x.cut_date, n(x.sale_amount), n(x.value_without_gst)].concat(a, [n(x.handling), n(x.delivery), n(x.payment_charge), n(x.ads), x.returned ? 'Yes' : 'No'])); });
+        rows.push(['Total', '', '', '', '', '', '', '', '', ''].concat(sum.map(function(v) { return Math.round(v * 100) / 100; })), [], ['Note: TCS is counted in the month of sale. TDS and GST on commission are counted in the month the shop payment was calculated.']);
+        const csv = rows.map(function(r) { return r.map(function(v) { v = v == null ? '' : String(v); if (/^[=+@]/.test(v)) v = "'" + v; return '"' + v.replace(/"/g, '""') + '"'; }).join(','); }).join('\r\n');
+        const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob(['\ufeff' + csv], { type: 'text/csv' })); a.download = 'Graspion-tax-' + m.slice(0, 7) + '.csv'; document.body.appendChild(a); a.click(); a.remove(); out.textContent = 'File saved in your downloads. Send it to your CA.';
+      } catch (er) { out.textContent = 'The file could not be made. Please try again.'; }
+      t.disabled = false;
+    }
+  });
+  setTimeout(function wait() { if (currentAdmin) load(); else setTimeout(wait, 2500); }, 3000);
+})();
 </script>
 <script>
 // ===== Graspion Staff — easy add / change role / remove (owner only) =====
