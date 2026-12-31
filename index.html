@@ -700,6 +700,11 @@ instead of staying stuck at mobile's 2 columns. */
 #bnWishlist .bn-icon{ -webkit-text-stroke:0; } .bn-icon{ padding-top:2px; padding-bottom:2px; } .nav-search-row .ic{ width:20px; height:20px; }
 .bh-tag{ display:flex; align-items:center; gap:7px; box-sizing:border-box; max-width:calc(100% - 24px); right:auto; } .bh-tag i{ font-style:normal; min-width:0; overflow:hidden; text-overflow:ellipsis; } .bh-tag span{ flex:0 0 auto; margin-left:0; }
 @media (max-width:999px){ .bh-tag{ max-width:calc(100% - 14px); } }
+/* Product reviews */
+.rvBtn{ display:block; width:100%; min-height:46px; margin-top:12px; background:#F1EAFE; color:#4C1D95; border:none; border-radius:12px; font-size:14px; font-weight:800; font-family:inherit; cursor:pointer; }
+.rvAvg{ display:flex; gap:12px; align-items:center; } .rvAvg b{ font-size:34px; letter-spacing:-1px; color:#1E1033; } .rvAvg span{ font-size:13.5px; color:#4A4060; } .rvAvg i{ display:block; font-style:normal; font-size:18px; color:#B45309; letter-spacing:2px; }
+.rvOne{ border-top:1px solid #EAE2F8; padding:13px 0; margin-top:12px; font-size:14px; color:#1E1033; } .rvOne + .rvOne{ margin-top:0; } .rvOne i{ font-style:normal; color:#B45309; letter-spacing:1px; } .rvOne small{ display:block; font-size:12.5px; color:#0F5F31; font-weight:600; margin-top:2px; } .rvOne p{ margin:7px 0 0; font-size:14.5px; line-height:1.5; color:#2B1B45; overflow-wrap:anywhere; } .rvReply{ background:#F6F2FE; border-radius:12px; padding:10px 12px; margin-top:8px; font-size:13.5px; line-height:1.45; }
+.rvPick{ display:flex; justify-content:space-between; max-width:320px; margin:4px auto 0; } .rvPick button{ width:58px; height:58px; background:none; border:none; padding:0; font-size:44px; line-height:1; color:#B45309; cursor:pointer; } .rvState{ text-align:center; font-size:14.5px; font-weight:700; color:#4A4060; margin:6px 0 10px; } #rvMore[hidden], #rvLater[hidden]{ display:none; } #rvMore textarea{ width:100%; box-sizing:border-box; border:1.5px solid #CDBDEB; border-radius:14px; padding:12px 14px; font-size:16px; line-height:1.4; font-family:inherit; color:#1E1033; }
 /* App install messages */
 #areaBtn.needLoc{ background:#F1EAFE !important; box-shadow:inset 0 0 0 1.5px #5B21B6; }
 .waTick[hidden]{ display:none !important; } .waTick{ display:flex; gap:12px; align-items:center; min-height:48px; padding:8px 0; cursor:pointer; text-align:left; } .waTick input[type=checkbox]{ flex:0 0 24px; width:24px; height:24px; min-height:0; margin:0; padding:0; accent-color:#5B21B6; cursor:pointer; } .waTick span{ font-size:14.5px; font-weight:700; line-height:1.35; color:#1E1033; } .waTick small{ display:block; font-size:12.5px; font-weight:500; color:#4A4060; margin-top:2px; }
@@ -1218,7 +1223,7 @@ const areaData = {}; // populated dynamically from real warehouse/geocode data �
 let vendors = [];
 // Star ratings come only from real approved customer reviews: product id -> { sum, n }
 let productRatings = {};
-function productRatingPill(id) { const k = productRatings[id]; return k && k.n ? '<br><span class="rating-pill">★ ' + (k.sum / k.n).toFixed(1) + '</span>' : ''; }
+function productRatingPill(id) { const k = productRatings[id]; return k && k.n ? '<br><span class="rating-pill">★ ' + (k.sum / k.n).toFixed(1) + ' (' + k.n + ')</span>' : ''; }
 let productPool = [];
 let productVariantsMap = {}; // { productId: [variant, ...] }
 let productVariantAttrsMap = {}; // { variantId: [attr, ...] }
@@ -1454,6 +1459,74 @@ function installOrderCardHtml() {
   if (!canOfferInstall()) return '';
   return '<div class="insOrder"><div class="insTop"><img src="icon-customer.png" alt="" width="52" height="52"><div><b>Track this order in the app</b><span>Open it any time from your phone screen</span></div></div><button type="button" class="insMain" id="installOrderBtn">Install free app</button></div>';
 }
+// ===================== PRODUCT REVIEWS (real buyers only, checked by the server) =====================
+function rvStars(n) { const k = Math.max(0, Math.min(5, Math.round(Number(n) || 0))); return '★'.repeat(k) + '☆'.repeat(5 - k); }
+function reviewRpc(name, body) {
+  return fetch(SUPABASE_URL + '/rest/v1/rpc/' + name, { method: 'POST', headers: { 'apikey': SUPABASE_KEY, 'Authorization': 'Bearer ' + (currentCustomer && authToken ? authToken : SUPABASE_KEY), 'Content-Type': 'application/json' }, body: JSON.stringify(body) }).then(async function(r) { const d = await r.json().catch(function() { return null; }); if (!r.ok) throw new Error((d && d.message) || 'FAILED'); return d; });
+}
+function reviewItems(orderId) { return reviewRpc('my_review_items', { p_order: orderId }).catch(function() { return null; }); }
+// One product at a time: tapping a star saves it at once, words are optional
+function openReviewSheet(items, invite) {
+  const it = items[0], rest = items.slice(1); let stars = 0, busy = false;
+  const why = { BAD_LINK: 'This link has expired. Please ask the shop for a new one.', NOT_BOUGHT: 'Only a buyer of this product can rate it.', LOGIN_REQUIRED: 'Please log in again.', TOO_LONG: 'Please write a little less.' };
+  openInstallSheet('How is it?', gtEsc(it.name), '<div class="rvPick" role="group" aria-label="Your rating">' + [1, 2, 3, 4, 5].map(function(n) { return '<button type="button" data-star="' + n + '" aria-label="' + n + (n === 1 ? ' star' : ' stars') + '">☆</button>'; }).join('') + '</div><div class="rvState" id="rvState" role="status">Tap a star</div><div id="rvMore" hidden><textarea id="rvText" maxlength="1000" rows="3" placeholder="What did you like or not like? (optional)" aria-label="Your review"></textarea><button type="button" class="insMain" id="rvSend">' + (rest.length ? 'Next product' : 'Done') + '</button></div><button type="button" class="insAlt" id="rvLater" data-insclose>Not now</button>');
+  const state = document.getElementById('rvState'), text = document.getElementById('rvText'), send = document.getElementById('rvSend'), picks = document.querySelectorAll('.rvPick button');
+  const save = async function(words) {
+    const d = await reviewRpc('review_submit', { p_product: it.product_id, p_rating: stars, p_comment: words || null, p_invite: invite || null });
+    return d.status;
+  };
+  picks.forEach(function(b) { b.addEventListener('click', async function() {
+    if (busy) return; busy = true;
+    const before = stars; stars = Number(b.getAttribute('data-star'));
+    const paint = function() { picks.forEach(function(x) { const on = Number(x.getAttribute('data-star')) <= stars; x.textContent = on ? '★' : '☆'; x.setAttribute('aria-pressed', String(on)); }); };
+    paint(); state.textContent = 'Saving…';
+    try { await save(null); state.textContent = 'Thank you. Your rating is saved'; document.getElementById('rvMore').hidden = false; document.getElementById('rvLater').hidden = true; }
+    catch (e) { stars = before; paint(); state.textContent = why[e.message] || 'Not saved. Please try again.'; }
+    busy = false;
+  }); });
+  text.addEventListener('input', function() { send.textContent = text.value.trim() ? 'Send review' : (rest.length ? 'Next product' : 'Done'); });
+  send.addEventListener('click', async function() {
+    if (busy) return; const words = text.value.trim();
+    if (words) {
+      busy = true; send.disabled = true; state.textContent = 'Saving…';
+      try { const st = await save(words); if (st === 'pending') { state.textContent = 'Thank you. Your words will show after a quick check'; busy = false; text.value = ''; send.disabled = false; send.textContent = rest.length ? 'Next product' : 'Done'; return; } }
+      catch (e) { state.textContent = why[e.message] || 'Not saved. Please try again.'; busy = false; send.disabled = false; return; }
+    }
+    closeInstallSheet(); if (rest.length) openReviewSheet(rest, invite);
+  });
+}
+document.addEventListener('click', async function(e) {
+  const b = e.target.closest && e.target.closest('[data-rateorder]'); if (!b) return;
+  b.disabled = true; const items = await reviewItems(b.getAttribute('data-rateorder')); b.disabled = false;
+  if (!items) b.textContent = 'Could not open. Tap to try again';
+  else if (items.length) { document.getElementById('myOrdersModal').style.display = 'none'; openReviewSheet(items); }
+  else { b.textContent = '✓ You have rated this. Thank you'; b.disabled = true; }
+});
+// After login: a tapped notification opens its order, otherwise one order is asked about once, 3 days after delivery
+let reviewOrderFromLink = null, reviewAskTimer = null;
+function reviewAfterLogin() {
+  if (!currentCustomer) return;
+  if (reviewOrderFromLink) { const id = reviewOrderFromLink; reviewOrderFromLink = null; reviewItems(id).then(function(items) { if (items && items.length) openReviewSheet(items); }); return; }
+  clearTimeout(reviewAskTimer); reviewAskTimer = setTimeout(askReview, 6000);
+}
+async function askReview() {
+  const shown = function(id) { const e = document.getElementById(id); return e && (e.classList.contains('open') || (e.style.display && e.style.display !== 'none')); };
+  const busy = function() { return !currentCustomer || document.visibilityState !== 'visible' || document.getElementById('installSheet') || ['productDetailModal', 'cartDrawer', 'checkoutOverlay', 'accountModal', 'myOrdersModal', 'pinModal'].some(shown); };
+  if (busy()) return;
+  const items = await reviewRpc('review_ask_next', {}).catch(function() { return null; });
+  if (items && items.length && !busy()) openReviewSheet(items);
+}
+document.addEventListener('DOMContentLoaded', function() {
+  const q = new URLSearchParams(location.search), invite = q.get('review'), order = q.get('rate');
+  if (order && /^[0-9a-f-]{36}$/.test(order)) { reviewOrderFromLink = order; history.replaceState(null, '', location.pathname); }
+  if (invite && /^[0-9a-f]{24}$/.test(invite)) {
+    history.replaceState(null, '', location.pathname);
+    reviewRpc('review_invite_open', { p_token: invite }).then(function(d) {
+      if (d && d.items && d.items.length) openReviewSheet(d.items, invite);
+      else openInstallSheet(d ? 'Thank you' : 'This link has expired', d ? 'You have already rated your products.' : 'Please ask the shop for a new one.', '<button type="button" class="insMain" data-insclose>OK</button>');
+    }).catch(function() {});
+  }
+});
 // ---- Inside the installed app: invite to log in, so orders and offers reach the right person
 function installAfterLogin() {
   if (!currentCustomer) return;
@@ -1641,12 +1714,12 @@ fetch(SUPABASE_URL + '/rest/v1/product_pairings?select=*&status=eq.active', { he
 fetch(SUPABASE_URL + '/rest/v1/homepage_sections?select=*&is_enabled=eq.true&order=display_order.asc', { headers: { 'apikey': SUPABASE_KEY, 'Authorization': 'Bearer ' + SUPABASE_KEY } }),
 fetch(SUPABASE_URL + '/rest/v1/product_bundles?select=*,bundle_items(*)&status=eq.active', { headers: { 'apikey': SUPABASE_KEY, 'Authorization': 'Bearer ' + SUPABASE_KEY } }),
 fetch(SUPABASE_URL + '/rest/v1/vendor_service_areas?select=*', { headers: { 'apikey': SUPABASE_KEY, 'Authorization': 'Bearer ' + SUPABASE_KEY } }),
-fetch(SUPABASE_URL + '/rest/v1/reviews?select=product_id,rating&status=eq.approved', { headers: { 'apikey': SUPABASE_KEY, 'Authorization': 'Bearer ' + SUPABASE_KEY } }).catch(function(){ return null; })
+fetch(SUPABASE_URL + '/rest/v1/rpc/product_ratings', { method: 'POST', headers: { 'apikey': SUPABASE_KEY, 'Authorization': 'Bearer ' + SUPABASE_KEY, 'Content-Type': 'application/json' }, body: '{}' }).catch(function(){ return null; })
 ]);
 try {
-  const ratingRows = (reviewRatingsRes && reviewRatingsRes.ok) ? await reviewRatingsRes.json() : [];
+  const ratingRows = (reviewRatingsRes && reviewRatingsRes.ok) ? await reviewRatingsRes.json() : {};
   productRatings = {};
-  ratingRows.forEach(function(x) { const k = productRatings[x.product_id] = productRatings[x.product_id] || { sum: 0, n: 0 }; k.sum += Number(x.rating) || 0; k.n++; });
+  Object.keys(ratingRows).forEach(function(id) { productRatings[id] = { sum: Number(ratingRows[id][0]), n: Number(ratingRows[id][1]) }; });
 } catch (e) { productRatings = {}; }
 const vendorData = await vendorRes.json();
 const productData = await productRes.json();
@@ -4690,6 +4763,7 @@ riderHtml +
 timelineHtml +
 returnHtml +
 ((o.status !== 'cancelled' && (o.payment_status === 'paid' || ['shipped','out_for_delivery','delivered'].indexOf(o.status) !== -1)) ? '<button data-downloadinvoice="' + o.id + '" style="margin-top:8px; width:100%; background:#f3f1f8; color:#4b5563; border:none; padding:8px; border-radius:8px; font-size:13px; font-weight:700; cursor:pointer;">🧾 Download Invoice</button>' : '') +
+(o.status === 'delivered' ? '<button type="button" class="rvBtn" data-rateorder="' + o.id + '">⭐ Rate this product</button>' : '') +
 ((o.status === 'delivered' || o.status === 'cancelled') ? '<button data-buyagain="' + o.id + '" style="margin-top:8px; width:100%; background:#7c3aed; color:#fff; border:none; padding:9px; border-radius:8px; font-size:13px; font-weight:700; cursor:pointer;">🔁 Buy Again</button>' : '') +
 
 '</div>';
@@ -5480,6 +5554,7 @@ productSchemaTag.textContent = JSON.stringify({
   }
 });
 
+const productSchema = JSON.parse(productSchemaTag.textContent);
 const vendor = vendors.find(function(v) { return v.id === p.vendorId; });
 const content = document.getElementById('productDetailContent');
 content.innerHTML = '<div class="skeleton" style="width:100%; height:280px; border-radius:14px;"></div>' +
@@ -5531,6 +5606,7 @@ relatedHtml = '<div style="margin-top:16px;"><div style="font-size:12.5px; font-
 }
 }
 
+if (reviews.length) { productSchema.aggregateRating = { '@type': 'AggregateRating', ratingValue: Number((reviews.reduce(function(s, r) { return s + Number(r.rating || 0); }, 0) / reviews.length).toFixed(1)), reviewCount: reviews.length }; productSchemaTag.textContent = JSON.stringify(productSchema); }
 const avgRating = reviews.length > 0 ? (reviews.reduce(function(s,r){ return s + Number(r.rating || 0); }, 0) / reviews.length).toFixed(1) : null;
 const allPhotos = [p.image].concat(p.additionalImages || []).filter(Boolean);
 const mainImgHtml = allPhotos.length > 0 ? '<img decoding="async" src="' + smallPhoto(allPhotos[0], 900) + '" id="pdMainImg" style="width:100%; height:300px; object-fit:cover; border-radius:14px;">' : '<div style="width:100%; height:170px; background:#f3f1f8; border-radius:14px; display:flex; align-items:center; justify-content:center; font-size:96px;">' + p.icon + '</div>';
@@ -5714,17 +5790,12 @@ content.innerHTML +=
 relatedHtml +
 '<div style="margin-top:22px; border-top:1px solid #f0eef7; padding-top:16px;">' +
 '<h3 style="font-size:14px; margin-bottom:10px;">⭐ Reviews</h3>' +
-'<div id="pdReviewsList">' + (reviews.length === 0 ? '<p style="font-size:12px; color:#5F5876;">Be the first to review this product!</p>' : reviews.map(function(r) {
-return '<div style="border-bottom:1px solid #f7f6fb; padding:10px 0;"><div style="font-size:12px; font-weight:700;">' + '⭐'.repeat(Number(r.rating || 0)) + ' <span style="color:#5F5876; font-weight:400;">' + (r.customer_name || 'Customer') + '</span>' + (r.is_verified ? ' <span style="font-size:9px; background:#dcfce7; color:#15803d; padding:2px 6px; border-radius:6px; font-weight:700;">✓ Verified Purchase</span>' : '') + '</div>' + (r.comment ? '<p style="font-size:12px; color:#4b5563; margin-top:4px;">' + r.comment + '</p>' : '') + (r.admin_reply ? '<div style="margin-top:6px; background:#f7f6fb; border-left:3px solid #7c3aed; padding:6px 10px; border-radius:6px; font-size:11.5px;"><b>Graspion team:</b> ' + r.admin_reply + '</div>' : '') + '</div>';
-}).join('')) + '</div>' +
-'<button id="pdReviewToggle" style="width:100%; margin-top:14px; background:#F1F8ED; border:none; padding:12px; border-radius:12px; font-weight:700; font-size:12.5px; color:#3d7a1f; cursor:pointer; text-align:left;">✍️ Write a Review <span style="font-size:9px; font-weight:400;">▾ tap to rate &amp; review</span></button>' +
-'<div id="pdReviewForm" style="display:none; margin-top:8px; background:#F1F8ED; border-radius:12px; padding:12px;">' +
-'<div style="font-size:11.5px; font-weight:700; margin-bottom:8px;">Your Rating</div>' +
-'<div id="pdStarPicker" style="font-size:22px; margin-bottom:8px; cursor:pointer;">☆☆☆☆☆</div>' +
-'<textarea id="pdReviewComment" placeholder="Share your experience (optional)" style="width:100%; padding:10px; border:1.5px solid #e5e7eb; border-radius:10px; min-height:50px; font-family:inherit; font-size:12px;"></textarea>' +
-'<div id="pdReviewError" style="color:#dc2626; font-size:11px; margin-top:4px;"></div>' +
-'<button id="pdSubmitReview" style="width:100%; margin-top:8px; background:#7c3aed; color:#fff; border:none; padding:10px; border-radius:10px; font-weight:700; font-size:12px; cursor:pointer;">Submit Review</button>' +
-'</div></div>';
+(reviews.length ? '<div class="rvAvg"><b>' + avgRating + '</b><span><i aria-hidden="true">' + rvStars(avgRating) + '</i>' + reviews.length + (reviews.length === 1 ? ' rating' : ' ratings') + ' from real buyers</span></div>' : '<p style="font-size:14px; color:#4A4060; margin:0;">No ratings yet. Only people who bought this product can rate it.</p>') +
+'<div id="pdReviewsList">' + reviews.slice(0, 50).map(function(r) {
+return '<div class="rvOne"><div><i role="img" aria-label="' + Number(r.rating || 0) + ' out of 5 stars">' + rvStars(r.rating) + '</i> <b>' + gtEsc(r.customer_name || 'Customer') + '</b></div><small>✓ ' + (r.source === 'shop' ? 'Bought at ' + gtEsc(r.shop_name || 'our') + ' shop' : 'Verified buyer') + ' · ' + new Date(r.created_at).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' }) + '</small>' + (r.comment ? '<p>' + gtEsc(r.comment) + '</p>' : '') + (r.admin_reply ? '<div class="rvReply"><b>Graspion reply:</b> ' + gtEsc(r.admin_reply) + '</div>' : '') + '</div>';
+}).join('') + '</div>' +
+'<button type="button" id="pdRate" class="rvBtn">⭐ I bought this. Rate it</button><div id="pdRateNote" role="status" style="font-size:13.5px; color:#4A4060; margin-top:8px;"></div>' +
+'</div>';
 
 (async function() {
 const block = document.getElementById('pdReturnPolicyBlock');
@@ -5787,36 +5858,15 @@ if (returnableTag) returnableTag.addEventListener('click', function() {
 const block = document.getElementById('pdReturnPolicyBlock');
 block.style.display = block.style.display === 'none' ? 'block' : 'none';
 });
-document.getElementById('pdReviewToggle').addEventListener('click', function() {
-const form = document.getElementById('pdReviewForm');
-form.style.display = form.style.display === 'none' ? 'block' : 'none';
-});
-
-let selectedStars = 0;
-document.getElementById('pdStarPicker').addEventListener('click', function(e) {
-const rect = this.getBoundingClientRect();
-const clickX = e.clientX - rect.left;
-selectedStars = Math.min(5, Math.max(1, Math.ceil(clickX / (rect.width / 5))));
-this.textContent = '★'.repeat(selectedStars) + '☆'.repeat(5 - selectedStars);
-});
-document.getElementById('pdSubmitReview').addEventListener('click', async function() {
-const errEl = document.getElementById('pdReviewError');
-errEl.textContent = '';
-if (selectedStars === 0) { errEl.textContent = 'Please select a star rating.'; return; }
-if (!currentCustomer) { errEl.textContent = 'Please login to write a review.'; return; }
-const btn = document.getElementById('pdSubmitReview');
-btn.textContent = '⏳ Submitting...'; btn.disabled = true;
-try {
-await fetch(SUPABASE_URL + '/rest/v1/reviews', {
-method: 'POST',
-headers: { 'apikey': SUPABASE_KEY, 'Authorization': 'Bearer ' + authToken, 'Content-Type': 'application/json' },
-body: JSON.stringify({ product_id: productId, customer_id: currentCustomer.id, customer_name: currentCustomer.name || 'Customer', rating: selectedStars, comment: document.getElementById('pdReviewComment').value.trim() || null, status: 'approved' })
-});
-openProductDetail(productId); // refresh to show the new review
-} catch (err) {
-errEl.textContent = 'Could not submit review: ' + err.message;
-btn.textContent = 'Submit Review'; btn.disabled = false;
-}
+document.getElementById('pdRate').addEventListener('click', async function() {
+const note = document.getElementById('pdRateNote');
+if (!currentCustomer) { note.textContent = 'Please log in with the account you ordered from.'; resetAccountModal(); document.getElementById('accountModal').style.display = 'flex'; return; }
+this.disabled = true; note.textContent = '';
+const items = await reviewItems(null); this.disabled = false;
+if (!items) { note.textContent = 'Could not check. Please try again.'; return; }
+const mine = items.filter(function(i) { return i.product_id === productId; });
+if (mine.length) openReviewSheet(mine);
+else note.textContent = 'You can rate this after you buy it here and it is delivered. Each buyer can rate a product once.';
 });
 document.querySelectorAll('[data-pdthumb]').forEach(function(t) {
 t.addEventListener('click', function() { document.getElementById('pdMainImg').src = t.getAttribute('data-pdthumb'); });
@@ -6241,6 +6291,7 @@ async function updateHeroForLocation(pin, cityName) {
 var graspionClaimDone = false;
 function graspionAfterLogin() {
   installAfterLogin();
+  reviewAfterLogin();
   if (!graspionClaimDone && authToken) {
     graspionClaimDone = true;
     // Orders placed earlier without login, with this same (verified) email, move into My Orders.

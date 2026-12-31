@@ -71,7 +71,10 @@ function linkRow(p) {
   return '<a href="/products/' + p.id + '.html">' + esc(p.name) + ' <span>' + inr(p.price) + '</span></a>';
 }
 
-function productPage(p, all) {
+function stars(n) { const k = Math.round(Number(n)); return '★'.repeat(k) + '☆'.repeat(5 - k); }
+function productPage(p, all, reviews) {
+  const rv = reviews || [];
+  const avg = rv.length ? Number((rv.reduce(function (t, x) { return t + Number(x.rating); }, 0) / rv.length).toFixed(1)) : 0;
   const url = pageUrl(p);
   const appUrl = '/?product=' + p.id;
   const inStock = Number(p.stock) > 0;
@@ -92,6 +95,11 @@ function productPage(p, all) {
       availability: 'https://schema.org/' + (!inStock ? 'OutOfStock' : p.is_preorder ? 'PreOrder' : 'InStock'),
       itemCondition: !p.condition || p.condition === 'new' ? 'https://schema.org/NewCondition' : undefined,
     },
+    // Only our own real buyers' ratings, the same ones shown on the page
+    aggregateRating: rv.length ? { '@type': 'AggregateRating', ratingValue: avg, reviewCount: rv.length } : undefined,
+    review: rv.length ? rv.filter(function (x) { return x.comment; }).slice(0, 10).map(function (x) {
+      return { '@type': 'Review', author: { '@type': 'Person', name: x.customer_name || 'Customer' }, datePublished: String(x.created_at).slice(0, 10), reviewBody: x.comment, reviewRating: { '@type': 'Rating', ratingValue: Number(x.rating), bestRating: 5 } };
+    }) : undefined,
   };
   const crumbs = {
     '@context': 'https://schema.org/', '@type': 'BreadcrumbList', itemListElement: [
@@ -107,12 +115,14 @@ function productPage(p, all) {
     (photos.length ? '<div class="pic"><img src="' + esc(small(photos[0], 600)) + '" onerror="this.onerror=null;this.src=\'' + esc(photos[0].replace(/'/g, '%27')) + '\'" alt="' + esc(p.name) + '"></div>' : '') +
     '<div><h1>' + esc(p.name) + '</h1>' +
     '<div><span class="price">' + inr(p.price) + '</span>' + (showOld ? '<del class="old">' + inr(p.old_price) + '</del>' : '') + '</div>' +
+    (rv.length ? '<p><b>' + avg + ' ' + stars(avg) + '</b> ' + rv.length + (rv.length === 1 ? ' rating' : ' ratings') + '</p>' : '') +
     '<p class="' + (inStock ? 'ok">In stock' : 'no">Out of stock') + '</p>' +
     (p.short_description ? '<p>' + esc(p.short_description) + '</p>' : '') +
     '<a class="btn" href="' + appUrl + '">' + (!inStock ? 'See on Graspion' : p.is_preorder ? 'Book now' : 'Buy on Graspion') + '</a></div></div>\n' +
     (lines(p).length ? '<section class="card"><h2>Highlights</h2><ul>' + lines(p).map(function (x) { return '<li>' + esc(x) + '</li>'; }).join('') + '</ul></section>\n' : '') +
     (p.long_description ? '<section class="card"><h2>About this product</h2><p>' + esc(p.long_description).replace(/\r?\n/g, '<br>') + '</p></section>\n' : '') +
     (specs.length ? '<section class="card"><h2>Specification</h2><table>' + specs.map(function (s) { return '<tr><th>' + esc(s.attribute_name) + '</th><td>' + esc(s.attribute_value) + '</td></tr>'; }).join('') + '</table></section>\n' : '') +
+    (rv.length ? '<section class="card"><h2>Ratings from real buyers</h2>' + rv.slice(0, 20).map(function (x) { return '<p><b>' + stars(x.rating) + ' ' + esc(x.customer_name || 'Customer') + '</b> · ' + (x.source === 'shop' ? 'Bought at ' + esc(x.shop_name) + ' shop' : 'Verified buyer') + (x.comment ? '<br>' + esc(x.comment) : '') + '</p>'; }).join('') + '</section>\n' : '') +
     (near.length ? '<section class="card links"><h2>More from ' + esc(p.brand) + '</h2>' + near.map(linkRow).join('') + '</section>\n' : '');
 
   return shell({ title: titleOf(p), description: descriptionOf(p), url: url, ogType: 'product', image: photos[0], ld: jsonLd(product) + jsonLd(crumbs), body: body });
@@ -140,14 +150,26 @@ async function fetchProducts() {
   }
 }
 
+async function fetchReviews() {
+  const by = {};
+  for (let from = 0; ; from += 1000) {
+    const res = await fetch(SUPABASE_URL + '/rest/v1/reviews?select=product_id,customer_name,rating,comment,created_at,source,shop_name&status=eq.approved&order=created_at.desc,id&limit=1000&offset=' + from, { headers: { apikey: SUPABASE_KEY, Authorization: 'Bearer ' + SUPABASE_KEY } });
+    if (!res.ok) throw new Error('Could not read reviews: ' + (await res.text()));
+    const part = await res.json();
+    part.forEach(function (x) { (by[x.product_id] = by[x.product_id] || []).push(x); });
+    if (part.length < 1000) return by;
+  }
+}
+
 async function main() {
   const products = await fetchProducts();
+  const reviews = await fetchReviews();
   // Safety: never wipe the pages because of an empty answer.
   if (!products.length) throw new Error('No active products came back. Nothing changed.');
 
   const outDir = path.join(__dirname, 'products');
   fs.mkdirSync(outDir, { recursive: true });
-  products.forEach(function (p) { fs.writeFileSync(path.join(outDir, p.id + '.html'), productPage(p, products)); });
+  products.forEach(function (p) { fs.writeFileSync(path.join(outDir, p.id + '.html'), productPage(p, products, reviews[p.id])); });
   fs.writeFileSync(path.join(outDir, 'index.html'), listPage(products));
 
   // Remove pages of products that are no longer on sale (only files named by a product id).

@@ -1062,7 +1062,17 @@ Continue with Google
 
 <div class="panel" data-section="reviews">
 <h3>⭐ Customer Reviews</h3>
-<p style="font-size:11px; color:#5F5876; margin-bottom:12px;">Reply to reviews — your reply shows publicly under the review on the product page.</p>
+<p class="payHelp" id="rvCount" style="margin-bottom:12px;"></p>
+<details class="recShop"><summary><span><b>Get a review from a shop customer</b><small>For people who bought the product in the shop, with a bill</small></span></summary>
+<div class="form-grid" style="padding-bottom:14px;">
+<input class="form-input" id="rvFind" list="rvProducts" placeholder="Product name" aria-label="Product name"><datalist id="rvProducts"></datalist>
+<input class="form-input" id="rvName" placeholder="Customer name" aria-label="Customer name" maxlength="80">
+<input class="form-input" id="rvPhone" type="tel" inputmode="numeric" placeholder="Customer WhatsApp number" aria-label="Customer WhatsApp number">
+<input class="form-input" id="rvBill" placeholder="Bill number" aria-label="Bill number" maxlength="40">
+<button type="button" class="recCsv" id="rvMake" style="grid-column:1/-1;">Make review link</button>
+<div id="rvResult" role="status" style="grid-column:1/-1; font-size:14px; line-height:1.5;"></div>
+</div></details>
+<p class="payHelp" style="margin:12px 0;">Good and bad reviews both show at once. You can reply to any of them. Hide one only for a reason in the list.</p>
 <div id="adminReviewsList"></div>
 <div class="empty-state" id="adminReviewsEmpty" style="display:none;">No reviews yet</div>
 </div>
@@ -4039,40 +4049,49 @@ renderAdminReviews();
 } catch (err) { allReviews = []; }
 }
 function renderAdminReviews() {
-const list = document.getElementById('adminReviewsList');
-const empty = document.getElementById('adminReviewsEmpty');
+const list = document.getElementById('adminReviewsList'), empty = document.getElementById('adminReviewsEmpty');
 if (!list) return;
-if (allReviews.length === 0) { empty.style.display = 'block'; list.innerHTML = ''; return; }
-empty.style.display = 'none';
-list.innerHTML = allReviews.map(function(r) {
-const product = allProducts.find(function(p) { return p.id === r.product_id; });
-const statusBadge = r.status === 'approved' ? '<span style="font-size:9px; background:#dcfce7; color:#15803d; padding:2px 6px; border-radius:6px; font-weight:700; margin-left:6px;">✓ Approved</span>' :
-  r.status === 'rejected' ? '<span style="font-size:9px; background:#fee2e2; color:#dc2626; padding:2px 6px; border-radius:6px; font-weight:700; margin-left:6px;">✕ Rejected</span>' :
-  '<span style="font-size:9px; background:#fef3c7; color:#b45309; padding:2px 6px; border-radius:6px; font-weight:700; margin-left:6px;">⏳ Pending approval</span>';
-return '<div class="item-card" style="display:block;"><div class="ic-title">' + '⭐'.repeat(r.rating || 0) + ' — ' + (product ? product.name : 'Product') + (r.is_verified ? ' <span style="font-size:9px; background:#dcfce7; color:#15803d; padding:2px 6px; border-radius:6px; font-weight:700;">✓ Verified Purchase</span>' : '') + statusBadge + '</div>' +
-'<div class="ic-sub">' + (r.customer_name || 'Customer') + (r.comment ? ' — "' + r.comment + '"' : '') + '</div>' +
-(r.status !== 'approved' ? '<div style="margin-top:6px; display:flex; gap:6px;"><button class="mini-btn" data-modid="' + r.id + '" data-modstatus="approved" style="background:#dcfce7; color:#15803d;">✓ Approve</button><button class="mini-btn" data-modid="' + r.id + '" data-modstatus="rejected" style="background:#fee2e2; color:#dc2626;">✕ Reject</button></div>' : '<div style="margin-top:6px;"><button class="mini-btn" data-modid="' + r.id + '" data-modstatus="rejected" style="background:#fee2e2; color:#dc2626;">Hide / Unapprove</button></div>') +
-(r.admin_reply ? '<div style="margin-top:6px; background:#F1F8ED; padding:8px; border-radius:8px; font-size:11px;"><b>Your reply:</b> ' + r.admin_reply + '</div>' : '<div style="margin-top:8px; display:flex; gap:6px;"><input class="setting-input" style="flex:1; font-size:11px;" placeholder="Write a reply..." id="reply-' + r.id + '"><button class="mini-btn" data-replyid="' + r.id + '" style="background:#dbeafe; color:#1d4ed8;">Reply</button></div>') +
-'</div>';
+const live = allReviews.filter(function(r) { return r.status === 'approved'; }), why = { abuse: 'Abusive words', personal: 'Personal details', not_product: 'Not about the product', spam: 'Advertisement' };
+document.getElementById('rvCount').textContent = live.length + (live.length === 1 ? ' rating is' : ' ratings are') + ' showing. Google Shopping needs at least 50 to start showing stars.';
+document.getElementById('rvProducts').innerHTML = allProducts.map(function(p) { return '<option value="' + adminEsc(p.name) + '"></option>'; }).join('');
+empty.style.display = allReviews.length ? 'none' : 'block';
+list.innerHTML = allReviews.slice().sort(function(a, b) { return (b.status === 'pending') - (a.status === 'pending'); }).map(function(r) {
+const p = allProducts.find(function(x) { return x.id === r.product_id; }), k = Number(r.rating || 0);
+return '<div class="recShop" style="padding:14px 16px;"><div style="font-size:18px; color:#B45309; letter-spacing:1px;" role="img" aria-label="' + k + ' out of 5 stars">' + '★'.repeat(k) + '☆'.repeat(5 - k) + '</div><b style="font-size:15px;">' + adminEsc(p ? p.name : 'Product') + '</b>' +
+'<div style="font-size:13px; color:#4A4060; margin-top:3px;">' + adminEsc(r.customer_name || 'Customer') + ' · ' + (r.source === 'shop' ? 'Bought at ' + adminEsc(r.shop_name || '') + ' shop' : 'Verified buyer') + ' · ' + new Date(r.created_at).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'Asia/Kolkata' }) + '</div>' +
+(r.comment ? '<p style="font-size:14.5px; line-height:1.5; margin:8px 0 0; overflow-wrap:anywhere;">' + adminEsc(r.comment) + '</p>' : '') +
+(r.status === 'pending' ? '<p style="font-size:13.5px; font-weight:700; color:#8A4B08; margin:8px 0 0;">Waiting for you: it has a link, phone number or email in it.</p>' : r.status === 'rejected' ? '<p style="font-size:13.5px; font-weight:700; color:#A3221F; margin:8px 0 0;">Hidden: ' + adminEsc(why[r.hidden_reason] || 'no reason saved') + '</p>' : '') +
+(r.admin_reply ? '<div style="background:#F6F2FE; border-radius:12px; padding:10px 12px; margin-top:8px; font-size:13.5px;"><b>Your reply:</b> ' + adminEsc(r.admin_reply) + '</div>' : '') +
+'<div style="display:flex; flex-wrap:wrap; gap:8px; margin-top:10px;"><input class="form-input" style="flex:1 1 180px; margin:0;" maxlength="500" placeholder="' + (r.admin_reply ? 'Change your reply' : 'Write a reply') + '" aria-label="Reply" id="reply-' + r.id + '"><button type="button" class="mini-btn" data-replyid="' + r.id + '">Reply</button>' +
+(r.status !== 'approved' ? '<button type="button" class="mini-btn" data-showid="' + r.id + '">Show it</button>' : '') +
+(r.status !== 'rejected' ? '<select class="form-input" style="flex:0 1 150px; margin:0;" aria-label="Hide this review" data-hideid="' + r.id + '"><option value="">Hide because…</option>' + Object.keys(why).map(function(w) { return '<option value="' + w + '">' + why[w] + '</option>'; }).join('') + '</select>' : '') + '</div></div>';
 }).join('');
-document.querySelectorAll('[data-modid]').forEach(function(btn) {
-btn.addEventListener('click', async function() {
-const id = btn.getAttribute('data-modid');
-const newStatus = btn.getAttribute('data-modstatus');
-await fetch(SUPABASE_URL + '/rest/v1/reviews?id=eq.' + id, { method: 'PATCH', headers: { 'apikey': SUPABASE_KEY, 'Authorization': 'Bearer ' + authToken, 'Content-Type': 'application/json' }, body: JSON.stringify({ status: newStatus }) });
+const save = async function(id, body) {
+const res = await fetch(SUPABASE_URL + '/rest/v1/reviews?id=eq.' + id, { method: 'PATCH', headers: { 'apikey': SUPABASE_KEY, 'Authorization': 'Bearer ' + authToken, 'Content-Type': 'application/json', 'Prefer': 'return=representation' }, body: JSON.stringify(body) }).catch(function() { return null; });
+const d = res && res.ok ? await res.json() : [];
+if (!d.length) alert('Not saved. Please try again, or check that your login can edit reviews.');
 loadAndRenderReviews();
-});
-});
-document.querySelectorAll('[data-replyid]').forEach(function(btn) {
-btn.addEventListener('click', async function() {
-const id = btn.getAttribute('data-replyid');
-const text = document.getElementById('reply-' + id).value.trim();
-if (!text) { alert('Please write a reply first'); return; }
-await fetch(SUPABASE_URL + '/rest/v1/reviews?id=eq.' + id, { method: 'PATCH', headers: { 'apikey': SUPABASE_KEY, 'Authorization': 'Bearer ' + authToken, 'Content-Type': 'application/json' }, body: JSON.stringify({ admin_reply: text, admin_reply_at: new Date().toISOString() }) });
-loadAndRenderReviews();
-});
-});
+};
+list.querySelectorAll('[data-replyid]').forEach(function(b) { b.addEventListener('click', function() { const t = document.getElementById('reply-' + b.getAttribute('data-replyid')).value.trim(); if (!t) { alert('Please write a reply first'); return; } save(b.getAttribute('data-replyid'), { admin_reply: t, admin_reply_at: new Date().toISOString() }); }); });
+list.querySelectorAll('[data-showid]').forEach(function(b) { b.addEventListener('click', function() { save(b.getAttribute('data-showid'), { status: 'approved' }); }); });
+list.querySelectorAll('[data-hideid]').forEach(function(x) { x.addEventListener('change', function() { if (!x.value) return; if (!confirm('Hide this review? A low rating alone is not a reason to hide it.')) { x.value = ''; return; } save(x.getAttribute('data-hideid'), { status: 'rejected', hidden_reason: x.value }); }); });
 }
+document.getElementById('rvMake').addEventListener('click', async function() {
+const out = document.getElementById('rvResult'), val = function(id) { return document.getElementById(id).value.trim(); }, btn = this;
+const p = allProducts.find(function(x) { return x.name === val('rvFind'); });
+if (!p) { out.textContent = 'Please choose the product from the list.'; return; }
+btn.disabled = true; out.textContent = 'Making the link…';
+try {
+const res = await fetch(SUPABASE_URL + '/rest/v1/rpc/review_invite_create', { method: 'POST', headers: { 'apikey': SUPABASE_KEY, 'Authorization': 'Bearer ' + authToken, 'Content-Type': 'application/json' }, body: JSON.stringify({ p_products: [p.id], p_name: val('rvName'), p_phone: val('rvPhone'), p_bill: val('rvBill') }) });
+const d = await res.json();
+if (!res.ok) { out.textContent = { BAD_PHONE: 'Please enter a correct 10-digit mobile number.', BAD_NAME: 'Please enter the customer name.', BILL_NEEDED: 'Please enter the bill number. It shows that the sale was real.', NOT_ALLOWED: 'Your login cannot make review links.' }[d.message] || 'Could not make the link. Please try again.'; btn.disabled = false; return; }
+const link = 'https://graspion.in/?review=' + d, phone = '91' + val('rvPhone').replace(/[^0-9]/g, '').slice(-10);
+const msg = 'Namaste ' + val('rvName') + ' ji, aapne hamari dukaan se ' + p.name + ' liya tha. Kaisa laga? Bas taare dabakar bataiye, jaisa bhi laga ho: ' + link;
+out.innerHTML = '<b>Link is ready for ' + adminEsc(val('rvName')) + '.</b> It works for 60 days, only for this product.<a class="recCsv" style="display:block; text-align:center; text-decoration:none; line-height:48px; margin-top:10px; background:#0F5F31;" target="_blank" rel="noopener" href="https://wa.me/' + phone + '?text=' + encodeURIComponent(msg) + '">Send on WhatsApp</a>';
+['rvName', 'rvPhone', 'rvBill'].forEach(function(id) { document.getElementById(id).value = ''; });
+} catch (e) { out.textContent = 'Could not make the link. Please check your internet.'; }
+btn.disabled = false;
+});
 
 // ===================== RACK / SHELF / BIN =====================
 async function loadAndRenderRackBin() {
